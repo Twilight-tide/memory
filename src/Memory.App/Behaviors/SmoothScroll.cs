@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -28,9 +29,6 @@ public static class SmoothScroll
     private sealed class State
     {
         public double Target;
-
-        /// <summary>上一帧由本行为写入的偏移。用来识别"别人动了滚动条"。</summary>
-        public double LastApplied;
     }
 
     private static readonly ConditionalWeakTable<ScrollViewer, State> States = new();
@@ -73,14 +71,15 @@ public static class SmoothScroll
     public static void Release(DependencyObject root)
     {
         var viewer = FindScrollViewer(root);
-        if (viewer is null)
+        if (viewer is not null)
         {
-            return;
+            ReleaseViewer(viewer);
         }
+    }
 
-        var state = States.GetOrCreateValue(viewer);
-        state.Target = viewer.VerticalOffset;
-        state.LastApplied = viewer.VerticalOffset;
+    private static void ReleaseViewer(ScrollViewer viewer)
+    {
+        States.GetOrCreateValue(viewer).Target = viewer.VerticalOffset;
         Active.Remove(viewer);
     }
 
@@ -94,10 +93,79 @@ public static class SmoothScroll
         if (e.NewValue is true)
         {
             element.PreviewMouseWheel += OnPreviewMouseWheel;
+            element.PreviewKeyDown += OnPreviewKeyDown;
+            element.Loaded += OnElementLoaded;
+
+            if (element.IsLoaded)
+            {
+                HookScrollBar(element);
+            }
         }
         else
         {
             element.PreviewMouseWheel -= OnPreviewMouseWheel;
+            element.PreviewKeyDown -= OnPreviewKeyDown;
+            element.Loaded -= OnElementLoaded;
+        }
+    }
+
+    private static void OnElementLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement element)
+        {
+            HookScrollBar(element);
+        }
+    }
+
+    /// <summary>
+    /// 拖动滑块、点击轨道之前先放弃动画目标，否则动画会把视图拽回旧位置。
+    /// 不能用"位置和上一帧不一致"来判断：ScrollToVerticalOffset 之后
+    /// VerticalOffset 要等布局跑完才更新，那样会把动画自己误判成外部操作。
+    /// </summary>
+    private static void HookScrollBar(FrameworkElement element)
+    {
+        var viewer = FindScrollViewer(element);
+        if (viewer is null)
+        {
+            return;
+        }
+
+        viewer.ApplyTemplate();
+
+        if (viewer.Template?.FindName("PART_VerticalScrollBar", viewer) is not ScrollBar bar)
+        {
+            return;
+        }
+
+        bar.PreviewMouseLeftButtonDown -= OnScrollBarPressed;
+        bar.PreviewMouseLeftButtonDown += OnScrollBarPressed;
+        bar.RemoveHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnThumbDragStarted));
+        bar.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(OnThumbDragStarted), true);
+    }
+
+    private static void OnScrollBarPressed(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is ScrollBar { TemplatedParent: ScrollViewer viewer })
+        {
+            ReleaseViewer(viewer);
+        }
+    }
+
+    private static void OnThumbDragStarted(object sender, DragStartedEventArgs e)
+    {
+        if (sender is ScrollBar { TemplatedParent: ScrollViewer viewer })
+        {
+            ReleaseViewer(viewer);
+        }
+    }
+
+    private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var scrollKey = e.Key is Key.PageUp or Key.PageDown or Key.Home or Key.End;
+
+        if (scrollKey && sender is DependencyObject root)
+        {
+            Release(root);
         }
     }
 
@@ -120,7 +188,6 @@ public static class SmoothScroll
         if (!Active.Contains(viewer))
         {
             state.Target = viewer.VerticalOffset;
-            state.LastApplied = viewer.VerticalOffset;
         }
 
         var step = ResolveStep(viewer) * GetStepScale(root);
@@ -169,19 +236,7 @@ public static class SmoothScroll
         {
             var viewer = Active[i];
             var state = States.GetOrCreateValue(viewer);
-            var offset = viewer.VerticalOffset;
-
-            // 位置不是上一帧写进去的，说明用户拖了滚动条、点了轨道或用键盘翻页。
-            // 这时必须交还控制权，否则动画会把视图拽回旧目标，表现为"拖不动"。
-            if (Math.Abs(offset - state.LastApplied) > 2.0)
-            {
-                state.Target = offset;
-                state.LastApplied = offset;
-                Active.RemoveAt(i);
-                continue;
-            }
-
-            var diff = state.Target - offset;
+            var diff = state.Target - viewer.VerticalOffset;
 
             if (Math.Abs(diff) < StopThreshold)
             {
@@ -190,13 +245,11 @@ public static class SmoothScroll
                     viewer.ScrollToVerticalOffset(state.Target);
                 }
 
-                state.LastApplied = viewer.VerticalOffset;
                 Active.RemoveAt(i);
                 continue;
             }
 
-            viewer.ScrollToVerticalOffset(offset + diff * factor);
-            state.LastApplied = viewer.VerticalOffset;
+            viewer.ScrollToVerticalOffset(viewer.VerticalOffset + diff * factor);
         }
 
         if (Active.Count == 0)
