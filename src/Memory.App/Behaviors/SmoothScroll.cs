@@ -28,6 +28,9 @@ public static class SmoothScroll
     private sealed class State
     {
         public double Target;
+
+        /// <summary>上一帧由本行为写入的偏移。用来识别"别人动了滚动条"。</summary>
+        public double LastApplied;
     }
 
     private static readonly ConditionalWeakTable<ScrollViewer, State> States = new();
@@ -75,7 +78,9 @@ public static class SmoothScroll
             return;
         }
 
-        States.GetOrCreateValue(viewer).Target = viewer.VerticalOffset;
+        var state = States.GetOrCreateValue(viewer);
+        state.Target = viewer.VerticalOffset;
+        state.LastApplied = viewer.VerticalOffset;
         Active.Remove(viewer);
     }
 
@@ -115,6 +120,7 @@ public static class SmoothScroll
         if (!Active.Contains(viewer))
         {
             state.Target = viewer.VerticalOffset;
+            state.LastApplied = viewer.VerticalOffset;
         }
 
         var step = ResolveStep(viewer) * GetStepScale(root);
@@ -163,7 +169,19 @@ public static class SmoothScroll
         {
             var viewer = Active[i];
             var state = States.GetOrCreateValue(viewer);
-            var diff = state.Target - viewer.VerticalOffset;
+            var offset = viewer.VerticalOffset;
+
+            // 位置不是上一帧写进去的，说明用户拖了滚动条、点了轨道或用键盘翻页。
+            // 这时必须交还控制权，否则动画会把视图拽回旧目标，表现为"拖不动"。
+            if (Math.Abs(offset - state.LastApplied) > 2.0)
+            {
+                state.Target = offset;
+                state.LastApplied = offset;
+                Active.RemoveAt(i);
+                continue;
+            }
+
+            var diff = state.Target - offset;
 
             if (Math.Abs(diff) < StopThreshold)
             {
@@ -172,11 +190,13 @@ public static class SmoothScroll
                     viewer.ScrollToVerticalOffset(state.Target);
                 }
 
+                state.LastApplied = viewer.VerticalOffset;
                 Active.RemoveAt(i);
                 continue;
             }
 
-            viewer.ScrollToVerticalOffset(viewer.VerticalOffset + diff * factor);
+            viewer.ScrollToVerticalOffset(offset + diff * factor);
+            state.LastApplied = viewer.VerticalOffset;
         }
 
         if (Active.Count == 0)

@@ -116,7 +116,7 @@
              ItemsSource="{Binding Days}"
              ItemTemplate="{StaticResource DayRowTemplate}"
              ScrollViewer.CanContentScroll="True"
-             ScrollViewer.VerticalScrollBarVisibility="Hidden"
+             ScrollViewer.VerticalScrollBarVisibility="Auto"
              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              VirtualizingPanel.IsVirtualizing="True"
              VirtualizingPanel.VirtualizationMode="Recycling"
