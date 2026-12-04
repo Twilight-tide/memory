@@ -1,0 +1,12 @@
+* text=auto
+
+*.cs text diff=csharp
+*.xaml text
+*.csproj text
+*.sln text eol=crlf
+
+.githooks/* text eol=lf
+
+*.png binary
+*.ico binary
+*.db binary

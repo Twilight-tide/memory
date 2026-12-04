@@ -1,0 +1,38 @@
+# ===== 构建产物 =====
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ===== IDE =====
+.vs/
+.vscode/
+.idea/
+*.swp
+
+# ===== 本机数据（应用数据实际存放在 %APPDATA%\Memory，不在仓库内）=====
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+backup/
+exports/
+
+# ===== 密钥与签名 =====
+*.pfx
+*.snk
+secrets.json
+appsettings.*.local.json
+.env
+.env.*
+
+# ===== 日志与临时文件 =====
+*.log
+*.tmp
+TestResults/

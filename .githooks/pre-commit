@@ -1,0 +1,21 @@
+#!/bin/sh
+# 兜底检查：阻止本地数据与密钥进入版本库。
+# 主要防线是 .gitignore，这里防的是 git add -f 或改错规则的情况。
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+pattern='(^|/)(\.env|secrets\.json|appsettings\..*\.local\.json)$|(^|/)(backup|exports)/|\.(db|sqlite|sqlite3|db-wal|db-shm|db-journal|pfx|snk)$'
+
+hit=$(printf '%s\n' "$staged" | grep -Ei "$pattern")
+
+if [ -n "$hit" ]; then
+  echo ""
+  echo "提交被拒绝：以下文件属于本地数据或密钥，不应进入公开仓库"
+  printf '%s\n' "$hit" | sed 's/^/  - /'
+  echo ""
+  echo "数据请留在 %APPDATA%\\Memory，仓库里只放代码。"
+  exit 1
+fi
+
+exit 0
