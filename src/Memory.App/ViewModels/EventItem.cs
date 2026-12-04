@@ -8,6 +8,7 @@ public sealed class EventItem
 {
     public EventItem(Anniversary source, DateOnly occurrence)
     {
+        Source = source;
         Title = source.Title;
         Category = source.Category;
 
@@ -18,6 +19,8 @@ public sealed class EventItem
             var n => source.Category == "生日" ? $"{n} 岁" : $"第 {n} 年",
         };
     }
+
+    public Anniversary Source { get; }
 
     public string Title { get; }
 

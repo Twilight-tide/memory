@@ -65,8 +65,7 @@
                     Content="添加"
                     Style="{StaticResource PrimaryButtonStyle}"
                     VerticalAlignment="Center"
-                    IsEnabled="False"
-                    ToolTip="下个阶段接入" />
+                    Click="OnAddClick" />
         </Grid>
 
         <Border Grid.Row="1" Background="{StaticResource LineBrush}" />
@@ -86,6 +85,7 @@
                          BorderThickness="0"
                          Margin="10,14,10,0"
                          ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                         SelectionChanged="OnCategoryChanged"
                          SelectedIndex="0">
                     <ListBoxItem Content="全部" />
                     <ListBoxItem Content="生日" />
@@ -99,6 +99,81 @@
                 <views:DayCalendarView x:Name="DayView" />
                 <views:WeekCalendarView x:Name="WeekView" Visibility="Collapsed" />
             </Grid>
+        </Grid>
+
+        <Grid x:Name="EditorLayer"
+              Grid.RowSpan="3"
+              Background="#40000000"
+              Visibility="Collapsed"
+              MouseLeftButtonDown="OnEditorBackdrop">
+            <Border Width="440"
+                    Background="{StaticResource SurfaceBrush}"
+                    CornerRadius="18"
+                    Padding="28,24,28,24"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock x:Name="EditorTitle"
+                               Text="添加纪念日"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Margin="0,0,0,18" />
+
+                    <TextBlock Text="标题" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,0,0,6" />
+                    <TextBox x:Name="TitleBox"
+                             Padding="10,8"
+                             FontSize="13"
+                             BorderBrush="{StaticResource LineBrush}"
+                             BorderThickness="1" />
+
+                    <TextBlock Text="日期" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
+                    <DatePicker x:Name="DateBox" FontSize="13" />
+
+                    <TextBlock Text="分类" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
+                    <ComboBox x:Name="CategoryBox"
+                              FontSize="13"
+                              Padding="8,6"
+                              SelectedIndex="1">
+                        <ComboBoxItem Content="生日" />
+                        <ComboBoxItem Content="纪念日" />
+                        <ComboBoxItem Content="节日" />
+                        <ComboBoxItem Content="其他" />
+                    </ComboBox>
+
+                    <CheckBox x:Name="YearlyBox"
+                              Content="每年循环"
+                              IsChecked="True"
+                              Margin="0,16,0,0" />
+
+                    <TextBlock Text="备注" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
+                    <TextBox x:Name="NoteBox"
+                             Height="62"
+                             Padding="10,8"
+                             FontSize="13"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             BorderBrush="{StaticResource LineBrush}"
+                             BorderThickness="1" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                        <Button x:Name="DeleteButton"
+                                Content="删除"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Foreground="#C0504D"
+                                Visibility="Collapsed"
+                                Margin="0,0,8,0"
+                                Click="OnEditorDelete" />
+                        <Button Content="取消"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Margin="0,0,8,0"
+                                Click="OnEditorCancel" />
+                        <Button Content="保存"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="OnEditorSave" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </Window>

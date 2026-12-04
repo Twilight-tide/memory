@@ -22,7 +22,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="DayRowTemplate">
-            <Grid Height="80" Margin="20,6">
+            <Grid Height="80" Margin="20,6" Cursor="Hand">
                 <Border CornerRadius="14" Background="#F1E9DF" Margin="0,2,0,0" />
 
                 <Border x:Name="Card"
@@ -123,5 +123,6 @@
              VirtualizingPanel.ScrollUnit="Pixel"
              VirtualizingPanel.CacheLength="1"
              VirtualizingPanel.CacheLengthUnit="Page"
+             PreviewMouseLeftButtonUp="OnListClick"
              behaviors:SmoothScroll.IsEnabled="True" />
 </UserControl>

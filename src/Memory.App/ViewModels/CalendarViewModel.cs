@@ -12,14 +12,20 @@ public sealed class CalendarViewModel
     public static readonly DateOnly RangeStart = new(1900, 1, 1);
     public static readonly DateOnly RangeEnd = new(2100, 12, 31);
 
-    public CalendarViewModel(IReadOnlyList<Anniversary>? items, DateOnly today)
+    public CalendarViewModel(IReadOnlyList<Anniversary>? items, DateOnly today, string? category = null)
     {
         Today = today;
 
         var total = RangeEnd.DayNumber - RangeStart.DayNumber + 1;
         TodayIndex = Math.Clamp(today.DayNumber - RangeStart.DayNumber, 0, total - 1);
 
-        var map = BuildOccurrences(items ?? Array.Empty<Anniversary>(), RangeStart, RangeEnd);
+        var source = items ?? Array.Empty<Anniversary>();
+        if (!string.IsNullOrEmpty(category))
+        {
+            source = source.Where(item => item.Category == category).ToList();
+        }
+
+        var map = BuildOccurrences(source, RangeStart, RangeEnd);
 
         var days = new List<DayRow>(total);
         for (var i = 0; i < total; i++)

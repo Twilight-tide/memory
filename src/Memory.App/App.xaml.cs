@@ -1,6 +1,7 @@
 ﻿using System.Threading;
 using System.Windows;
 using Memory.App.Services;
+using Memory.Data;
 
 namespace Memory.App;
 
@@ -24,7 +25,21 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow();
+        MemoryDatabase database;
+        try
+        {
+            database = new MemoryDatabase();
+        }
+        catch (Exception error)
+        {
+            MessageBox.Show($"无法打开本地数据库：{error.Message}", "记忆",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+
+        var repository = new SqliteAnniversaryRepository(database);
+        var window = new MainWindow(repository);
         MainWindow = window;
 
         _tray = new TrayService(window);

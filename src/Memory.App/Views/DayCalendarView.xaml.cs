@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Memory.App.Behaviors;
@@ -12,6 +13,34 @@ public partial class DayCalendarView : UserControl
     public DayCalendarView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>点击某一天的卡片时触发。空日期也会触发，用于"点空白处新建"。</summary>
+    public event EventHandler<DayRow>? ItemActivated;
+
+    private void OnListClick(object sender, MouseButtonEventArgs e)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+
+        if (item?.DataContext is DayRow row)
+        {
+            ItemActivated?.Invoke(this, row);
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? node) where T : DependencyObject
+    {
+        while (node is not null)
+        {
+            if (node is T match)
+            {
+                return match;
+            }
+
+            node = VisualTreeHelper.GetParent(node);
+        }
+
+        return null;
     }
 
     public void ScrollToIndex(int index)
