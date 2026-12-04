@@ -53,7 +53,11 @@ public sealed class WeekRow
         {
             var start = Days[0].Date;
             var end = Days[Days.Count - 1].Date;
-            return $"{start.Month} 月 {start.Day} 日 — {end.Month} 月 {end.Day} 日";
+
+            // 跨年周把年份带上，否则"12 月 29 日 — 1 月 4 日"看不出分属两年
+            return start.Year == end.Year
+                ? $"{start.Month} 月 {start.Day} 日 — {end.Month} 月 {end.Day} 日"
+                : $"{start.Year} 年 {start.Month} 月 {start.Day} 日 — {end.Year} 年 {end.Month} 月 {end.Day} 日";
         }
     }
 }

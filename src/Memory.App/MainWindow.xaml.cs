@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using Memory.App.ViewModels;
 using Memory.Core.Abstractions;
 using Memory.Core.Models;
+using Memory.Core.Services;
 
 namespace Memory.App;
 
@@ -17,12 +18,14 @@ public partial class MainWindow : Window
 
     private CalendarViewModel _calendar;
     private Anniversary? _editing;
+    private int _year;
     private bool _allowClose;
 
     public MainWindow(IAnniversaryRepository repository)
     {
         _repository = repository;
         _today = DateOnly.FromDateTime(DateTime.Today);
+        _year = _today.Year;
 
         InitializeComponent();
 
@@ -32,6 +35,7 @@ public partial class MainWindow : Window
 
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
+        UpdateYearChrome();
 
         DayView.ItemActivated += OnDayActivated;
         Loaded += (_, _) => MoveTo(_today);
@@ -42,7 +46,7 @@ public partial class MainWindow : Window
     // ===== 日历 =====
 
     private CalendarViewModel BuildCalendar(string? category)
-        => new(_repository.GetAll(), _today, category);
+        => new(_repository.GetAll(), _year, _today, category);
 
     private string? CurrentCategory()
         => CategoryList?.SelectedItem is ListBoxItem { Content: string text } && text != "全部"
@@ -52,10 +56,12 @@ public partial class MainWindow : Window
     private void Reload(DateOnly? anchor = null)
     {
         var visibleTop = WeekModeButton?.IsChecked == true ? WeekView.TopDate() : DayView.TopDate();
-        var target = anchor ?? visibleTop ?? _today;
+        var target = anchor ?? visibleTop ?? new DateOnly(_year, 1, 1);
 
+        _year = Math.Clamp(target.Year, CalendarViewModel.MinYear, CalendarViewModel.MaxYear);
         _calendar = BuildCalendar(CurrentCategory());
         DataContext = _calendar;
+        UpdateYearChrome();
 
         MoveTo(target);
     }
@@ -81,11 +87,56 @@ public partial class MainWindow : Window
         OpenEditor(null, row.Date);
     }
 
-    // ===== 视图切换与定位 =====
+    // ===== 年份与视图切换 =====
+
+    private void OnPrevYear(object sender, RoutedEventArgs e) => ShiftYear(-1);
+
+    private void OnNextYear(object sender, RoutedEventArgs e) => ShiftYear(1);
+
+    private void ShiftYear(int delta)
+    {
+        var target = Math.Clamp(_year + delta, CalendarViewModel.MinYear, CalendarViewModel.MaxYear);
+
+        if (target == _year)
+        {
+            return;
+        }
+
+        _year = target;
+        _calendar = BuildCalendar(CurrentCategory());
+        DataContext = _calendar;
+        UpdateYearChrome();
+
+        // 回到今年就落在今天，其他年份从 1 月 1 日开始
+        MoveTo(target == _today.Year ? _today : new DateOnly(target, 1, 1));
+    }
+
+    private void OnGoToday(object sender, RoutedEventArgs e)
+    {
+        if (_year != _today.Year)
+        {
+            _year = _today.Year;
+            _calendar = BuildCalendar(CurrentCategory());
+            DataContext = _calendar;
+            UpdateYearChrome();
+        }
+
+        MoveTo(_today);
+    }
+
+    private void UpdateYearChrome()
+    {
+        if (YearLabel is null)
+        {
+            return;
+        }
+
+        YearLabel.Text = _year.ToString();
+        PrevYearButton.IsEnabled = _year > CalendarViewModel.MinYear;
+        NextYearButton.IsEnabled = _year < CalendarViewModel.MaxYear;
+    }
 
     private void OnViewModeChanged(object sender, RoutedEventArgs e) => ApplyViewMode();
-
-    private void OnGoToday(object sender, RoutedEventArgs e) => MoveTo(_today);
 
     private void ApplyViewMode()
     {
@@ -102,12 +153,13 @@ public partial class MainWindow : Window
         DayView.Visibility = weekMode ? Visibility.Collapsed : Visibility.Visible;
         WeekView.Visibility = weekMode ? Visibility.Visible : Visibility.Collapsed;
 
-        MoveTo(anchor ?? _today);
+        MoveTo(anchor ?? new DateOnly(_year, 1, 1));
     }
 
     private void MoveTo(DateOnly date)
     {
-        var index = date.DayNumber - CalendarViewModel.RangeStart.DayNumber;
+        var dayIndex = Math.Max(0, _calendar.DayIndexOf(date));
+        var weekIndex = Math.Max(0, _calendar.WeekIndexOf(date));
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
@@ -115,11 +167,11 @@ public partial class MainWindow : Window
 
             if (WeekModeButton?.IsChecked == true)
             {
-                WeekView.ScrollToIndex(index / 7);
+                WeekView.ScrollToIndex(weekIndex);
             }
             else
             {
-                DayView.ScrollToIndex(index);
+                DayView.ScrollToIndex(dayIndex);
             }
         }));
     }
@@ -223,8 +275,10 @@ public partial class MainWindow : Window
             _repository.Update(_editing);
         }
 
+        var anchor = AnchorFor(date, yearly);
+
         CloseEditor();
-        Reload(date);
+        Reload(anchor);
     }
 
     private void OnEditorDelete(object sender, RoutedEventArgs e)
@@ -242,11 +296,27 @@ public partial class MainWindow : Window
             return;
         }
 
-        var date = _editing.Date;
         _repository.Remove(_editing.Id);
 
         CloseEditor();
-        Reload(date);
+
+        // 删除后留在原处，不要跳到那条记录的年份
+        Reload();
+    }
+
+    /// <summary>
+    /// 保存后要停在能看见这条记录的地方：循环纪念日停在"当前年份的发生日"，
+    /// 一次性纪念日停在它自身的日期（会顺带切到那一年）。
+    /// </summary>
+    private DateOnly AnchorFor(DateOnly date, bool yearly)
+    {
+        if (!yearly)
+        {
+            return date;
+        }
+
+        var year = Math.Clamp(Math.Max(date.Year, _year), CalendarViewModel.MinYear, CalendarViewModel.MaxYear);
+        return AnniversaryCalculator.SafeDate(year, date.Month, date.Day);
     }
 
     /// <summary>允许真正关闭窗口（托盘菜单退出时调用）。</summary>
