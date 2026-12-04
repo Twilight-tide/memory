@@ -1,0 +1,94 @@
+﻿<Window x:Class="Memory.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="记忆"
+        Height="720" Width="1080"
+        MinHeight="560" MinWidth="880"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PaperBrush}"
+        FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
+        FontSize="13"
+        Foreground="{StaticResource InkBrush}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="88" />
+            <RowDefinition Height="1" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="记忆" FontSize="22" FontWeight="SemiBold" />
+                <TextBlock Text="记下那些不想忘的日子"
+                           FontSize="12"
+                           Margin="0,3,0,0"
+                           Foreground="{StaticResource InkSoftBrush}" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="添加"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    VerticalAlignment="Center"
+                    IsEnabled="False"
+                    ToolTip="下个阶段接入" />
+        </Grid>
+
+        <Border Grid.Row="1" Background="{StaticResource LineBrush}" />
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="180" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="{StaticResource LineBrush}"
+                    BorderThickness="0,0,1,0">
+                <ListBox x:Name="CategoryList"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Margin="10,14,10,0"
+                         ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                         SelectedIndex="0">
+                    <ListBoxItem Content="全部" />
+                    <ListBoxItem Content="生日" />
+                    <ListBoxItem Content="纪念日" />
+                    <ListBoxItem Content="节日" />
+                    <ListBoxItem Content="其他" />
+                </ListBox>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border Width="56" Height="56" CornerRadius="28"
+                            HorizontalAlignment="Center"
+                            Background="{StaticResource AccentSoftBrush}">
+                        <TextBlock Text="记"
+                                   FontSize="22"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Border>
+
+                    <TextBlock Text="还没有记录"
+                               FontSize="15"
+                               Margin="0,18,0,0"
+                               HorizontalAlignment="Center" />
+
+                    <TextBlock Text="数据只存在这台电脑上，不需要联网"
+                               FontSize="12"
+                               Margin="0,6,0,0"
+                               HorizontalAlignment="Center"
+                               Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
