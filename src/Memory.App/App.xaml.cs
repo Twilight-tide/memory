@@ -11,6 +11,7 @@ public partial class App : Application
 
     private Mutex? _mutex;
     private TrayService? _tray;
+    private ReminderService? _reminder;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -59,10 +60,30 @@ public partial class App : Application
         {
             window.Show();
         }
+
+        _reminder = new ReminderService(repository, new ReminderStateStore(), settings, items =>
+        {
+            var toast = new Views.ReminderWindow(items, () =>
+            {
+                window.Show();
+
+                if (window.WindowState == WindowState.Minimized)
+                {
+                    window.WindowState = WindowState.Normal;
+                }
+
+                window.Activate();
+            });
+
+            toast.Show();
+        });
+
+        _reminder.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _reminder?.Dispose();
         _tray?.Dispose();
         _mutex?.Dispose();
         base.OnExit(e);

@@ -202,6 +202,13 @@ public partial class MainWindow : Window
         DateBox.SelectedDate = (item?.Date ?? date ?? _today).ToDateTime(TimeOnly.MinValue);
         YearlyBox.IsChecked = item?.Yearly ?? true;
         NoteBox.Text = item?.Note ?? string.Empty;
+
+        var remind = item?.RemindDaysBefore ?? [0];
+        RemindTodayBox.IsChecked = remind.Contains(0);
+        Remind1Box.IsChecked = remind.Contains(1);
+        Remind3Box.IsChecked = remind.Contains(3);
+        Remind7Box.IsChecked = remind.Contains(7);
+
         SelectCategory(item?.Category);
         DeleteButton.Visibility = item is null ? Visibility.Collapsed : Visibility.Visible;
 
@@ -267,6 +274,16 @@ public partial class MainWindow : Window
         var yearly = YearlyBox.IsChecked == true;
         var note = NoteBox.Text.Trim();
 
+        var remindDays = new List<int>();
+        if (RemindTodayBox.IsChecked == true) remindDays.Add(0);
+        if (Remind1Box.IsChecked == true) remindDays.Add(1);
+        if (Remind3Box.IsChecked == true) remindDays.Add(3);
+        if (Remind7Box.IsChecked == true) remindDays.Add(7);
+        if (remindDays.Count == 0)
+        {
+            remindDays.Add(0);
+        }
+
         if (_editing is null)
         {
             _repository.Add(new Anniversary
@@ -276,6 +293,7 @@ public partial class MainWindow : Window
                 Date = date,
                 Yearly = yearly,
                 Note = note,
+                RemindDaysBefore = remindDays.ToArray(),
             });
         }
         else
@@ -285,6 +303,7 @@ public partial class MainWindow : Window
             _editing.Date = date;
             _editing.Yearly = yearly;
             _editing.Note = note;
+            _editing.RemindDaysBefore = remindDays.ToArray();
             _repository.Update(_editing);
         }
 
@@ -358,7 +377,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        _settings = ReadControls();
+        // 保持同一个 AppSettings 实例，提醒服务用的是同一个对象
+        _settings.CopyFrom(ReadControls());
 
         // 开机自启要写注册表，失败时回滚复选框，别让界面和系统状态不一致
         if (!ApplyAutoStartIfChanged(showError: true))
@@ -373,7 +393,7 @@ public partial class MainWindow : Window
 
     private void OnResetSettings(object sender, RoutedEventArgs e)
     {
-        _settings = AppSettings.CreateDefault();
+        _settings.CopyFrom(AppSettings.CreateDefault());
 
         if (!ApplyAutoStartIfChanged(showError: true))
         {
@@ -419,6 +439,7 @@ public partial class MainWindow : Window
         RowsPerNotch = RowsSlider.Value,
         EasingSeconds = EaseSlider.Value,
         AutoStart = AutoStartBox.IsChecked == true,
+        ReminderHour = (int)Math.Round(ReminderSlider.Value),
         ScrollBarContrast = ContrastDark.IsChecked == true
             ? ScrollContrast.Dark
             : ContrastLight.IsChecked == true
@@ -435,6 +456,7 @@ public partial class MainWindow : Window
         RowsSlider.Value = _settings.RowsPerNotch;
         EaseSlider.Value = _settings.EasingSeconds;
         AutoStartBox.IsChecked = _settings.AutoStart;
+        ReminderSlider.Value = _settings.ReminderHour;
 
         ContrastLight.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Light;
         ContrastNormal.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Normal;
@@ -450,6 +472,7 @@ public partial class MainWindow : Window
         ThumbValue.Text = $"{ThumbSlider.Value:0} px";
         RowsValue.Text = $"{RowsSlider.Value:0.0} 行";
         EaseValue.Text = $"{EaseSlider.Value:0.00} 秒";
+        ReminderValue.Text = $"{(int)Math.Round(ReminderSlider.Value):00}:00";
     }
 
     /// <summary>允许真正关闭窗口（托盘菜单退出时调用）。</summary>

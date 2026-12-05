@@ -26,7 +26,21 @@ public sealed class AppSettings
     /// <summary>登录 Windows 时自动启动（静默进托盘），默认关闭。</summary>
     public bool AutoStart { get; set; }
 
+    /// <summary>每天几点检查提醒（0-23），默认 9 点。</summary>
+    public int ReminderHour { get; set; } = 9;
+
     public static AppSettings CreateDefault() => new();
+
+    public void CopyFrom(AppSettings other)
+    {
+        ScrollBarWidth = other.ScrollBarWidth;
+        ScrollThumbMinHeight = other.ScrollThumbMinHeight;
+        ScrollBarContrast = other.ScrollBarContrast;
+        RowsPerNotch = other.RowsPerNotch;
+        EasingSeconds = other.EasingSeconds;
+        AutoStart = other.AutoStart;
+        ReminderHour = other.ReminderHour;
+    }
 
     public void Clamp()
     {
@@ -34,6 +48,7 @@ public sealed class AppSettings
         ScrollThumbMinHeight = Math.Clamp(ScrollThumbMinHeight, 24, 96);
         RowsPerNotch = Math.Clamp(RowsPerNotch, 0.4, 2.4);
         EasingSeconds = Math.Clamp(EasingSeconds, 0.08, 0.8);
+        ReminderHour = Math.Clamp(ReminderHour, 0, 23);
 
         if (!Enum.IsDefined(ScrollBarContrast))
         {

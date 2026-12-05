@@ -206,6 +206,14 @@
                               IsChecked="True"
                               Margin="0,16,0,0" />
 
+                    <TextBlock Text="提前提醒" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox x:Name="RemindTodayBox" Content="当天" Margin="0,0,18,0" IsChecked="True" />
+                        <CheckBox x:Name="Remind1Box" Content="提前 1 天" Margin="0,0,18,0" />
+                        <CheckBox x:Name="Remind3Box" Content="提前 3 天" Margin="0,0,18,0" />
+                        <CheckBox x:Name="Remind7Box" Content="提前 7 天" />
+                    </StackPanel>
+
                     <TextBlock Text="备注" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
                     <TextBox x:Name="NoteBox"
                              Height="62"
@@ -354,6 +362,26 @@
                                 VerticalAlignment="Center"
                                 ValueChanged="OnSettingsChanged" />
                         <TextBlock x:Name="EaseValue"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="54" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="提醒时间" VerticalAlignment="Center" />
+                        <Slider x:Name="ReminderSlider"
+                                Grid.Column="1"
+                                Minimum="0" Maximum="23"
+                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="OnSettingsChanged" />
+                        <TextBlock x:Name="ReminderValue"
                                    Grid.Column="2"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center"
