@@ -113,19 +113,47 @@
                     Background="{StaticResource SurfaceBrush}"
                     BorderBrush="{StaticResource LineBrush}"
                     BorderThickness="0,0,1,0">
-                <ListBox x:Name="CategoryList"
-                         Background="Transparent"
-                         BorderThickness="0"
-                         Margin="10,14,10,0"
-                         ItemContainerStyle="{StaticResource CategoryItemStyle}"
-                         SelectionChanged="OnCategoryChanged"
-                         SelectedIndex="0">
-                    <ListBoxItem Content="全部" />
-                    <ListBoxItem Content="生日" />
-                    <ListBoxItem Content="纪念日" />
-                    <ListBoxItem Content="节日" />
-                    <ListBoxItem Content="其他" />
-                </ListBox>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <ListBox x:Name="CategoryList"
+                             Grid.Row="0"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Margin="10,14,10,0"
+                             ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                             SelectionChanged="OnCategoryChanged"
+                             SelectedIndex="0">
+                        <ListBoxItem Content="全部" />
+                        <ListBoxItem Content="生日" />
+                        <ListBoxItem Content="纪念日" />
+                        <ListBoxItem Content="节日" />
+                        <ListBoxItem Content="其他" />
+                    </ListBox>
+
+                    <Border Grid.Row="1"
+                            BorderBrush="{StaticResource LineBrush}"
+                            BorderThickness="0,1,0,0"
+                            Padding="10,8">
+                        <Button Style="{StaticResource LinkButtonStyle}"
+                                HorizontalAlignment="Left"
+                                ToolTip="设置"
+                                Click="OnOpenSettings">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="设置"
+                                           Margin="8,0,2,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Border>
+                </Grid>
             </Border>
 
             <Grid Grid.Column="1">
@@ -204,6 +232,144 @@
                         <Button Content="保存"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Click="OnEditorSave" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Grid x:Name="SettingsLayer"
+              Grid.RowSpan="3"
+              Background="#40000000"
+              Visibility="Collapsed"
+              MouseLeftButtonDown="OnSettingsBackdrop">
+            <Border Width="470"
+                    Background="{StaticResource SurfaceBrush}"
+                    CornerRadius="18"
+                    Padding="28,24,26,20"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="设置" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="调整后立即生效，下次启动仍然保留"
+                               FontSize="12"
+                               Foreground="{StaticResource InkSoftBrush}"
+                               Margin="0,4,0,18" />
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="54" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="滚动条宽度" VerticalAlignment="Center" />
+                        <Slider x:Name="WidthSlider"
+                                Grid.Column="1"
+                                Minimum="8" Maximum="20"
+                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="OnSettingsChanged" />
+                        <TextBlock x:Name="WidthValue"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="54" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="滑块最小高度" VerticalAlignment="Center" />
+                        <Slider x:Name="ThumbSlider"
+                                Grid.Column="1"
+                                Minimum="24" Maximum="96"
+                                TickFrequency="4" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="OnSettingsChanged" />
+                        <TextBlock x:Name="ThumbValue"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="对比度" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+                            <RadioButton x:Name="ContrastLight"
+                                         Content="浅色"
+                                         GroupName="Contrast"
+                                         Margin="0,0,16,0"
+                                         Checked="OnSettingsChanged" />
+                            <RadioButton x:Name="ContrastNormal"
+                                         Content="标准"
+                                         GroupName="Contrast"
+                                         Margin="0,0,16,0"
+                                         Checked="OnSettingsChanged" />
+                            <RadioButton x:Name="ContrastDark"
+                                         Content="深色"
+                                         GroupName="Contrast"
+                                         Checked="OnSettingsChanged" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="54" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="每格滚动" VerticalAlignment="Center" />
+                        <Slider x:Name="RowsSlider"
+                                Grid.Column="1"
+                                Minimum="0.4" Maximum="2.4"
+                                TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="OnSettingsChanged" />
+                        <TextBlock x:Name="RowsValue"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="104" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="54" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="滑行时长" VerticalAlignment="Center" />
+                        <Slider x:Name="EaseSlider"
+                                Grid.Column="1"
+                                Minimum="0.08" Maximum="0.8"
+                                TickFrequency="0.02" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center"
+                                ValueChanged="OnSettingsChanged" />
+                        <TextBlock x:Name="EaseValue"
+                                   Grid.Column="2"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" />
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,20,0,0">
+                        <Button Content="恢复默认"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Margin="0,0,8,0"
+                                Click="OnResetSettings" />
+                        <Button Content="关闭"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="OnCloseSettings" />
                     </StackPanel>
                 </StackPanel>
             </Border>

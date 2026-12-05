@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Memory.App.Services;
 using Memory.App.ViewModels;
 using Memory.Core.Abstractions;
 using Memory.Core.Models;
@@ -14,16 +15,23 @@ namespace Memory.App;
 public partial class MainWindow : Window
 {
     private readonly IAnniversaryRepository _repository;
+    private readonly SettingsStore _settingsStore;
     private readonly DateOnly _today;
 
     private CalendarViewModel _calendar;
     private Anniversary? _editing;
+    private AppSettings _settings;
     private int _year;
     private bool _allowClose;
 
-    public MainWindow(IAnniversaryRepository repository)
+    // 加载控件值时会触发 ValueChanged，这期间不要写回设置
+    private bool _loadingSettings = true;
+
+    public MainWindow(IAnniversaryRepository repository, SettingsStore settingsStore, AppSettings settings)
     {
         _repository = repository;
+        _settingsStore = settingsStore;
+        _settings = settings;
         _today = DateOnly.FromDateTime(DateTime.Today);
         _year = _today.Year;
 
@@ -36,6 +44,7 @@ public partial class MainWindow : Window
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
         UpdateYearChrome();
+        LoadSettingsIntoControls();
 
         DayView.ItemActivated += OnDayActivated;
         Loaded += (_, _) => MoveTo(_today);
@@ -317,6 +326,84 @@ public partial class MainWindow : Window
 
         var year = Math.Clamp(Math.Max(date.Year, _year), CalendarViewModel.MinYear, CalendarViewModel.MaxYear);
         return AnniversaryCalculator.SafeDate(year, date.Month, date.Day);
+    }
+
+    // ===== 设置 =====
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        LoadSettingsIntoControls();
+        SettingsLayer.Visibility = Visibility.Visible;
+    }
+
+    private void OnCloseSettings(object sender, RoutedEventArgs e)
+        => SettingsLayer.Visibility = Visibility.Collapsed;
+
+    private void OnSettingsBackdrop(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, SettingsLayer))
+        {
+            SettingsLayer.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnSettingsChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings)
+        {
+            return;
+        }
+
+        _settings = ReadControls();
+        SettingsApplier.Apply(_settings);
+        _settingsStore.Save(_settings);
+        UpdateSettingLabels();
+    }
+
+    private void OnResetSettings(object sender, RoutedEventArgs e)
+    {
+        _settings = AppSettings.CreateDefault();
+        SettingsApplier.Apply(_settings);
+        _settingsStore.Save(_settings);
+        LoadSettingsIntoControls();
+    }
+
+    private AppSettings ReadControls() => new()
+    {
+        ScrollBarWidth = WidthSlider.Value,
+        ScrollThumbMinHeight = ThumbSlider.Value,
+        RowsPerNotch = RowsSlider.Value,
+        EasingSeconds = EaseSlider.Value,
+        ScrollBarContrast = ContrastDark.IsChecked == true
+            ? ScrollContrast.Dark
+            : ContrastLight.IsChecked == true
+                ? ScrollContrast.Light
+                : ScrollContrast.Normal,
+    };
+
+    private void LoadSettingsIntoControls()
+    {
+        _loadingSettings = true;
+
+        WidthSlider.Value = _settings.ScrollBarWidth;
+        ThumbSlider.Value = _settings.ScrollThumbMinHeight;
+        RowsSlider.Value = _settings.RowsPerNotch;
+        EaseSlider.Value = _settings.EasingSeconds;
+
+        ContrastLight.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Light;
+        ContrastNormal.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Normal;
+        ContrastDark.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Dark;
+
+        _loadingSettings = false;
+        UpdateSettingLabels();
+    }
+
+    private void UpdateSettingLabels()
+    {
+        WidthValue.Text = $"{WidthSlider.Value:0} px";
+        ThumbValue.Text = $"{ThumbSlider.Value:0} px";
+        RowsValue.Text = $"{RowsSlider.Value:0.0} 行";
+        EaseValue.Text = $"{EaseSlider.Value:0.00} 秒";
     }
 
     /// <summary>允许真正关闭窗口（托盘菜单退出时调用）。</summary>

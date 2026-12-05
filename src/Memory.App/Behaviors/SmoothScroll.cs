@@ -15,8 +15,8 @@ namespace Memory.App.Behaviors;
 /// </summary>
 public static class SmoothScroll
 {
-    // 每格滚轮推进多少"行"。按行高换算，保证按日/按周两种粒度的视觉速度一致。
-    private const double RowsPerNotch = 1.0;
+    /// <summary>每格滚轮推进多少"行"。按行高换算，保证按日/按周两种粒度的视觉速度一致。</summary>
+    public static double RowsPerNotch { get; set; } = 1.0;
 
     // 拿不到行高时的兜底值
     private const double FallbackStep = 130;
@@ -42,9 +42,8 @@ public static class SmoothScroll
     // 120Hz 屏幕上按 60Hz 推进，每帧预算翻倍，实测掉帧更少。
     private const double MinFrameMs = 8.34;
 
-    // 时间常数（秒），越小越快。按时间而不是按帧算，
-    // 这样 60Hz 和 120Hz 屏幕上的滑行时长一致。
-    private const double Tau = 0.25;
+    /// <summary>滑行时间常数（秒），越小越快。按时间而不是按帧算，与刷新率无关。</summary>
+    public static double EasingSeconds { get; set; } = 0.25;
 
     public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
         "IsEnabled",
@@ -230,7 +229,7 @@ public static class SmoothScroll
         _lastTickMs = now;
 
         var delta = Math.Min(0.05, deltaMs / 1000.0);
-        var factor = 1 - Math.Exp(-delta / Tau);
+        var factor = 1 - Math.Exp(-delta / Math.Max(0.02, EasingSeconds));
 
         for (var i = Active.Count - 1; i >= 0; i--)
         {

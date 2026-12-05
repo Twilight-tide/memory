@@ -39,7 +39,13 @@ public partial class App : Application
         }
 
         var repository = new SqliteAnniversaryRepository(database);
-        var window = new MainWindow(repository);
+
+        // 设置要在窗口创建之前应用，滚动条样式用的是 DynamicResource
+        var settingsStore = new SettingsStore();
+        var settings = settingsStore.Load();
+        SettingsApplier.Apply(settings);
+
+        var window = new MainWindow(repository, settingsStore, settings);
         MainWindow = window;
 
         _tray = new TrayService(window);
