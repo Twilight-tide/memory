@@ -136,7 +136,7 @@
 
     <!-- 细滚动条：默认 WPF 滚动条是 17px 的灰色系统样式，和这套暖色界面不搭 -->
     <Style x:Key="SlimScrollBarStyle" TargetType="ScrollBar">
-        <Setter Property="Width" Value="10" />
+        <Setter Property="Width" Value="14" />
         <!-- 系统默认把 MinWidth 设成 VerticalScrollBarWidth(17.3)，会压过 Width -->
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
@@ -145,18 +145,23 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid Background="Transparent">
+                        <!-- 轨道给一点底色，否则滑块像浮在纸上，看不出这里能拖 -->
+                        <Border Background="#EBDFCE"
+                                CornerRadius="7"
+                                Margin="2,3" />
+
                         <Track x:Name="PART_Track" IsDirectionReversed="True">
                             <Track.Thumb>
-                                <Thumb>
+                                <Thumb MinHeight="48">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border x:Name="Bar"
-                                                    Background="#D9CCBD"
-                                                    CornerRadius="3"
-                                                    Margin="2" />
+                                                    Background="#A98F71"
+                                                    CornerRadius="4"
+                                                    Margin="2,4" />
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Bar" Property="Background" Value="#C3B19D" />
+                                                    <Setter TargetName="Bar" Property="Background" Value="#8C7052" />
                                                 </Trigger>
                                                 <Trigger Property="IsDragging" Value="True">
                                                     <Setter TargetName="Bar" Property="Background" Value="{StaticResource AccentBrush}" />
@@ -191,7 +196,7 @@
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
                 <Setter Property="Width" Value="Auto" />
-                <Setter Property="Height" Value="10" />
+                <Setter Property="Height" Value="14" />
             </Trigger>
         </Style.Triggers>
     </Style>
