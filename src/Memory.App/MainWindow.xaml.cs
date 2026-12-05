@@ -24,6 +24,9 @@ public partial class MainWindow : Window
     private int _year;
     private bool _allowClose;
 
+    // 注册表里当前实际的开机自启状态，用来判断有没有变
+    private bool _appliedAutoStart;
+
     // 加载控件值时会触发 ValueChanged，这期间不要写回设置
     private bool _loadingSettings = true;
 
@@ -45,6 +48,7 @@ public partial class MainWindow : Window
         DataContext = _calendar;
         UpdateYearChrome();
         LoadSettingsIntoControls();
+        _appliedAutoStart = _settings.AutoStart;
 
         DayView.ItemActivated += OnDayActivated;
         Loaded += (_, _) => MoveTo(_today);
@@ -355,6 +359,13 @@ public partial class MainWindow : Window
         }
 
         _settings = ReadControls();
+
+        // 开机自启要写注册表，失败时回滚复选框，别让界面和系统状态不一致
+        if (!ApplyAutoStartIfChanged(showError: true))
+        {
+            return;
+        }
+
         SettingsApplier.Apply(_settings);
         _settingsStore.Save(_settings);
         UpdateSettingLabels();
@@ -363,9 +374,42 @@ public partial class MainWindow : Window
     private void OnResetSettings(object sender, RoutedEventArgs e)
     {
         _settings = AppSettings.CreateDefault();
+
+        if (!ApplyAutoStartIfChanged(showError: true))
+        {
+            return;
+        }
+
         SettingsApplier.Apply(_settings);
         _settingsStore.Save(_settings);
         LoadSettingsIntoControls();
+    }
+
+    private bool ApplyAutoStartIfChanged(bool showError)
+    {
+        if (_settings.AutoStart == _appliedAutoStart)
+        {
+            return true;
+        }
+
+        if (AutoStartService.TryApply(_settings.AutoStart, out var error))
+        {
+            _appliedAutoStart = _settings.AutoStart;
+            return true;
+        }
+
+        if (showError)
+        {
+            MessageBox.Show(this, $"无法修改开机启动项：{error}", "记忆",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        _loadingSettings = true;
+        AutoStartBox.IsChecked = _appliedAutoStart;
+        _settings.AutoStart = _appliedAutoStart;
+        _loadingSettings = false;
+
+        return false;
     }
 
     private AppSettings ReadControls() => new()
@@ -374,6 +418,7 @@ public partial class MainWindow : Window
         ScrollThumbMinHeight = ThumbSlider.Value,
         RowsPerNotch = RowsSlider.Value,
         EasingSeconds = EaseSlider.Value,
+        AutoStart = AutoStartBox.IsChecked == true,
         ScrollBarContrast = ContrastDark.IsChecked == true
             ? ScrollContrast.Dark
             : ContrastLight.IsChecked == true
@@ -389,6 +434,7 @@ public partial class MainWindow : Window
         ThumbSlider.Value = _settings.ScrollThumbMinHeight;
         RowsSlider.Value = _settings.RowsPerNotch;
         EaseSlider.Value = _settings.EasingSeconds;
+        AutoStartBox.IsChecked = _settings.AutoStart;
 
         ContrastLight.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Light;
         ContrastNormal.IsChecked = _settings.ScrollBarContrast == ScrollContrast.Normal;

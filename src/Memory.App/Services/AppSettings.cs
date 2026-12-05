@@ -23,6 +23,9 @@ public sealed class AppSettings
     /// <summary>滑行时间常数（秒），越大越绵。</summary>
     public double EasingSeconds { get; set; } = 0.25;
 
+    /// <summary>登录 Windows 时自动启动（静默进托盘），默认关闭。</summary>
+    public bool AutoStart { get; set; }
+
     public static AppSettings CreateDefault() => new();
 
     public void Clamp()

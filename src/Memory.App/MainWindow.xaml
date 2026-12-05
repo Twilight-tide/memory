@@ -360,6 +360,16 @@
                                    Foreground="{StaticResource AccentBrush}" />
                     </Grid>
 
+                    <CheckBox x:Name="AutoStartBox"
+                              Content="开机时自动启动"
+                              Margin="0,16,0,0"
+                              Checked="OnSettingsChanged"
+                              Unchecked="OnSettingsChanged" />
+                    <TextBlock Text="登录 Windows 后静默进托盘，不弹窗口"
+                               FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="22,4,0,0" />
+
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 Margin="0,20,0,0">

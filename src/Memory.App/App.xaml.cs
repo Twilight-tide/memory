@@ -45,13 +45,20 @@ public partial class App : Application
         var settings = settingsStore.Load();
         SettingsApplier.Apply(settings);
 
+        // 以设置为准同步注册表：勾了但路径变了会改写，取消了会清掉
+        AutoStartService.TryApply(settings.AutoStart, out _);
+
         var window = new MainWindow(repository, settingsStore, settings);
         MainWindow = window;
 
         _tray = new TrayService(window);
         window.HiddenToTray += (_, _) => _tray?.NotifyHidden();
 
-        window.Show();
+        // 开机自启时不弹窗口，静默进托盘
+        if (!e.Args.Contains(AutoStartService.AutoStartArgument))
+        {
+            window.Show();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
