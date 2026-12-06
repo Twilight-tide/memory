@@ -15,13 +15,37 @@ public sealed class TrayService : IDisposable
 
         _icon = new Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = LoadAppIcon(),
             Text = "记忆",
             Visible = true,
             ContextMenuStrip = BuildMenu(),
         };
 
         _icon.DoubleClick += (_, _) => ShowWindow();
+    }
+
+    /// <summary>从程序资源里读多尺寸 ico，托盘和窗口用同一张图。</summary>
+    private static System.Drawing.Icon LoadAppIcon()
+    {
+        try
+        {
+            var stream = Application.GetResourceStream(
+                new Uri("Resources/memory.ico", UriKind.Relative))?.Stream;
+
+            if (stream is not null)
+            {
+                using (stream)
+                {
+                    return new System.Drawing.Icon(stream);
+                }
+            }
+        }
+        catch
+        {
+            // 图标读不出来就退回系统图标，不影响托盘功能
+        }
+
+        return System.Drawing.SystemIcons.Application;
     }
 
     private Forms.ContextMenuStrip BuildMenu()

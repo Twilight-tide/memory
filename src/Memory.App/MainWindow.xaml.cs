@@ -43,9 +43,15 @@ public partial class MainWindow : Window
 
         InitializeComponent();
 
-        // 标题栏带构建时间，方便确认当前跑的是哪一版
-        var buildTime = File.GetLastWriteTime(typeof(MainWindow).Assembly.Location);
-        Title = $"记忆  ·  构建 {buildTime:HH:mm:ss}";
+#if DEBUG
+        // 开发时在标题里显示构建时间，方便确认跑的是哪一版；
+        // 发布版是单文件，Assembly.Location 为空，不能用它取时间
+        var exePath = Environment.ProcessPath;
+        if (exePath is not null)
+        {
+            Title = $"记忆  ·  构建 {File.GetLastWriteTime(exePath):HH:mm:ss}";
+        }
+#endif
 
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
