@@ -3,6 +3,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Memory.App.Services;
 using Memory.App.ViewModels;
@@ -23,6 +25,7 @@ public partial class MainWindow : Window
     private AppSettings _settings;
     private int _year;
     private bool _allowClose;
+    private bool _quickOpen;
 
     // 注册表里当前实际的开机自启状态，用来判断有没有变
     private bool _appliedAutoStart;
@@ -247,17 +250,166 @@ public partial class MainWindow : Window
 
     // ===== 编辑器 =====
 
-    private void OnAddClick(object sender, RoutedEventArgs e) => OpenEditor(null, _today);
+    private void OnAddClick(object sender, RoutedEventArgs e)
+    {
+        if (_quickOpen)
+        {
+            CloseQuickActions();
+            return;
+        }
 
-    private void OpenEditor(Anniversary? item, DateOnly? date = null)
+        OpenQuickActions();
+    }
+
+    private void OpenQuickActions()
+    {
+        _quickOpen = true;
+        SpinAddGlyph();
+
+        QuickActions.Visibility = Visibility.Visible;
+        QuickActions.UpdateLayout();
+
+        var items = QuickActions.Children.OfType<UIElement>().ToList();
+
+        // 从离按钮最近的一项开始，依次向上弹出
+        for (var i = items.Count - 1; i >= 0; i--)
+        {
+            var order = items.Count - 1 - i;
+
+            AnimateQuickItem(items[i], 0, 1, 16, 0,
+                TimeSpan.FromMilliseconds(40 * order), TimeSpan.FromMilliseconds(220));
+        }
+    }
+
+    private void CloseQuickActions()
+    {
+        if (!_quickOpen)
+        {
+            return;
+        }
+
+        _quickOpen = false;
+        SpinAddGlyph();
+
+        var items = QuickActions.Children.OfType<UIElement>().ToList();
+
+        for (var i = items.Count - 1; i >= 0; i--)
+        {
+            var order = items.Count - 1 - i;
+
+            AnimateQuickItem(items[i], items[i].Opacity, 0, 0, 12,
+                TimeSpan.FromMilliseconds(25 * order), TimeSpan.FromMilliseconds(130));
+        }
+
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            QuickActions.Visibility = Visibility.Collapsed;
+        };
+        timer.Start();
+    }
+
+    private static void AnimateQuickItem(
+        UIElement item, double fromOpacity, double toOpacity,
+        double fromOffset, double toOffset, TimeSpan delay, TimeSpan duration)
+    {
+        if (item.RenderTransform is not TranslateTransform transform)
+        {
+            transform = new TranslateTransform();
+            item.RenderTransform = transform;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        item.BeginAnimation(OpacityProperty, null);
+        item.Opacity = fromOpacity;
+        item.BeginAnimation(OpacityProperty, new DoubleAnimation(fromOpacity, toOpacity, duration)
+        {
+            BeginTime = delay,
+            EasingFunction = ease,
+        });
+
+        transform.BeginAnimation(TranslateTransform.YProperty, null);
+        transform.Y = fromOffset;
+        transform.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(fromOffset, toOffset, duration)
+            {
+                BeginTime = delay,
+                EasingFunction = ease,
+            });
+    }
+
+    /// <summary>每次点击都让加号转一整圈，作为"展开 / 收起"的反馈。</summary>
+    private void SpinAddGlyph()
+    {
+        AddRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        AddRotate.Angle = 0;
+
+        AddRotate.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(380))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+            });
+    }
+
+    private void OnQuickAdd(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string category })
+        {
+            return;
+        }
+
+        CloseQuickActions();
+        OpenEditor(null, _today, category);
+    }
+
+    private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_quickOpen)
+        {
+            return;
+        }
+
+        var source = e.OriginalSource as DependencyObject;
+
+        if (IsInside(source, QuickActions) || IsInside(source, AddButton))
+        {
+            return;
+        }
+
+        CloseQuickActions();
+    }
+
+    private static bool IsInside(DependencyObject? node, DependencyObject container)
+    {
+        while (node is not null)
+        {
+            if (ReferenceEquals(node, container))
+            {
+                return true;
+            }
+
+            node = VisualTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
+
+    private void OpenEditor(Anniversary? item, DateOnly? date = null, string? presetCategory = null)
     {
         _editing = item;
+
+        var category = item?.Category ?? presetCategory ?? "纪念日";
 
         EditorTitle.Text = item is null ? "添加纪念日" : "编辑纪念日";
         TitleBox.Text = item?.Title ?? string.Empty;
         DateBox.SelectedDate = (item?.Date ?? date ?? _today).ToDateTime(TimeOnly.MinValue);
         YearlyBox.IsChecked = item?.Yearly ?? true;
+        YearlyBox.IsEnabled = true;
         NoYearBox.IsChecked = item is { HasYear: false };
+        NoYearBox.Visibility = Visibility.Visible;
+        NoYearHint.Text = "只按「月 / 日」重复，年份仅作占位，不计算年龄";
         UpdateNoYearState();
         NoteBox.Text = item?.Note ?? string.Empty;
 
@@ -267,12 +419,61 @@ public partial class MainWindow : Window
         Remind3Box.IsChecked = remind.Contains(3);
         Remind7Box.IsChecked = remind.Contains(7);
 
-        SelectCategory(item?.Category);
+        SelectCategory(category);
+
+        if (item is null)
+        {
+            ApplyCategoryPreset(category);
+        }
+        else
+        {
+            ApplyCategoryText(category);
+        }
+
         DeleteButton.Visibility = item is null ? Visibility.Collapsed : Visibility.Visible;
 
         EditorLayer.Visibility = Visibility.Visible;
         TitleBox.Focus();
         TitleBox.SelectAll();
+    }
+
+    /// <summary>标题占位与日期标签随分类变化。</summary>
+    private void ApplyCategoryText(string category)
+    {
+        TitlePlaceholder.Text = category switch
+        {
+            "生日" => "例如：妈妈",
+            "纪念日" => "例如：结婚纪念日",
+            "节日" => "例如：春节",
+            _ => "例如：搬家的日子",
+        };
+
+        DateLabel.Text = category == "生日" ? "生日" : "日期";
+    }
+
+    /// <summary>
+    /// 新建时按分类给默认值：节日每年重复且不计算年份，所以锁定「每年循环」与「不记得年份」。
+    /// </summary>
+    private void ApplyCategoryPreset(string category)
+    {
+        ApplyCategoryText(category);
+
+        var festival = category == "节日";
+
+        YearlyBox.IsChecked = true;
+        YearlyBox.IsEnabled = !festival;
+
+        NoYearBox.Visibility = festival ? Visibility.Collapsed : Visibility.Visible;
+        NoYearBox.IsChecked = festival;
+        NoYearBox.IsEnabled = !festival;
+
+        NoYearHint.Text = festival
+            ? "节日每年重复，不计算年份"
+            : "只按「月 / 日」重复，年份仅作占位，不计算年龄";
+
+        NoYearHint.Visibility = festival || NoYearBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void SelectCategory(string? category)

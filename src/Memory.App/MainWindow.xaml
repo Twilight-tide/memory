@@ -11,7 +11,8 @@
         SnapsToDevicePixels="True"
         FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
         FontSize="13"
-        Foreground="{StaticResource InkBrush}">
+        Foreground="{StaticResource InkBrush}"
+        PreviewMouseLeftButtonDown="OnWindowPreviewMouseDown">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -156,14 +157,58 @@
             </Grid>
         </Grid>
 
-        <Button Grid.Row="2"
+        <StackPanel x:Name="QuickActions"
+                    Grid.Row="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,42,94"
+                    Visibility="Collapsed">
+            <Button Style="{StaticResource FabActionStyle}" Tag="生日" Click="OnQuickAdd">
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="7" Height="7" CornerRadius="4" Background="#B4553A" VerticalAlignment="Center" />
+                    <TextBlock Text="生日" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Style="{StaticResource FabActionStyle}" Tag="纪念日" Click="OnQuickAdd">
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="7" Height="7" CornerRadius="4" Background="#C08A3E" VerticalAlignment="Center" />
+                    <TextBlock Text="纪念日" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Style="{StaticResource FabActionStyle}" Tag="节日" Click="OnQuickAdd">
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="7" Height="7" CornerRadius="4" Background="#6F8F5E" VerticalAlignment="Center" />
+                    <TextBlock Text="节日" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button Style="{StaticResource FabActionStyle}" Tag="其他" Click="OnQuickAdd">
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="7" Height="7" CornerRadius="4" Background="#9C8F80" VerticalAlignment="Center" />
+                    <TextBlock Text="其他" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <Button x:Name="AddButton"
+                Grid.Row="2"
                 Style="{StaticResource FabStyle}"
-                Content="+"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Bottom"
                 Margin="0,0,42,26"
-                ToolTip="添加纪念日"
-                Click="OnAddClick" />
+                ToolTip="添加"
+                Click="OnAddClick">
+            <TextBlock x:Name="AddGlyph"
+                       Text="+"
+                       FontSize="24"
+                       RenderTransformOrigin="0.5,0.5">
+                <TextBlock.RenderTransform>
+                    <RotateTransform x:Name="AddRotate" />
+                </TextBlock.RenderTransform>
+            </TextBlock>
+        </Button>
 
         <Grid x:Name="EditorLayer"
               Grid.RowSpan="3"
@@ -184,13 +229,33 @@
                                Margin="0,0,0,18" />
 
                     <TextBlock Text="标题" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,0,0,6" />
-                    <TextBox x:Name="TitleBox"
-                             Padding="10,8"
-                             FontSize="13"
-                             BorderBrush="{StaticResource LineBrush}"
-                             BorderThickness="1" />
+                    <Grid>
+                        <TextBox x:Name="TitleBox"
+                                 Padding="10,8"
+                                 FontSize="13"
+                                 BorderBrush="{StaticResource LineBrush}"
+                                 BorderThickness="1" />
+                        <TextBlock x:Name="TitlePlaceholder"
+                                   Text="例如：妈妈"
+                                   Margin="12,0,0,0"
+                                   FontSize="13"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False"
+                                   Foreground="#BFB2A2">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=TitleBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
 
-                    <TextBlock Text="日期" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
+                    <TextBlock x:Name="DateLabel" Text="日期" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
                     <DatePicker x:Name="DateBox" FontSize="13" />
 
                     <TextBlock Text="分类" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
