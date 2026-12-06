@@ -128,8 +128,9 @@ public sealed class CalendarViewModel
                 continue;
             }
 
-            // 循环纪念日不早于它自己的起始年份，否则 1990 年出生的人会在 1900 年就"过生日"
-            var first = item.Date > start ? item.Date : start;
+            // 循环纪念日不早于它自己的起始年份，否则 1990 年出生的人会在 1900 年就"过生日"；
+            // 不记得年份的记录没有起始年份，只按「月-日」循环，从范围起点开始算
+            var first = item.HasYear && item.Date > start ? item.Date : start;
             var occurrence = AnniversaryCalculator.NextOccurrence(item, first);
 
             while (occurrence <= end)

@@ -204,10 +204,25 @@
                         <ComboBoxItem Content="其他" />
                     </ComboBox>
 
-                    <CheckBox x:Name="YearlyBox"
-                              Content="每年循环"
-                              IsChecked="True"
-                              Margin="0,16,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <CheckBox x:Name="YearlyBox"
+                                  Content="每年循环"
+                                  IsChecked="True"
+                                  Checked="OnYearlyChanged"
+                                  Unchecked="OnYearlyChanged" />
+                        <CheckBox x:Name="NoYearBox"
+                                  Content="不记得年份"
+                                  Margin="20,0,0,0"
+                                  Checked="OnNoYearChanged"
+                                  Unchecked="OnNoYearChanged" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="NoYearHint"
+                               Text="只按「月 / 日」重复，年份仅作占位，不计算年龄"
+                               FontSize="11"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="22,6,0,0"
+                               Visibility="Collapsed" />
 
                     <TextBlock Text="提前提醒" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
                     <StackPanel Orientation="Horizontal">

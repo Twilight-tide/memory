@@ -257,6 +257,8 @@ public partial class MainWindow : Window
         TitleBox.Text = item?.Title ?? string.Empty;
         DateBox.SelectedDate = (item?.Date ?? date ?? _today).ToDateTime(TimeOnly.MinValue);
         YearlyBox.IsChecked = item?.Yearly ?? true;
+        NoYearBox.IsChecked = item is { HasYear: false };
+        UpdateNoYearState();
         NoteBox.Text = item?.Note ?? string.Empty;
 
         var remind = item?.RemindDaysBefore ?? [0];
@@ -308,6 +310,29 @@ public partial class MainWindow : Window
 
     private void OnEditorCancel(object sender, RoutedEventArgs e) => CloseEditor();
 
+    private void OnYearlyChanged(object sender, RoutedEventArgs e) => UpdateNoYearState();
+
+    private void OnNoYearChanged(object sender, RoutedEventArgs e) => UpdateNoYearState();
+
+    /// <summary>「不记得年份」只在每年循环时才有意义，否则一条一次性事件没有日期可放。</summary>
+    private void UpdateNoYearState()
+    {
+        if (NoYearBox is null || NoYearHint is null)
+        {
+            return;
+        }
+
+        var yearly = YearlyBox?.IsChecked == true;
+        NoYearBox.IsEnabled = yearly;
+
+        if (!yearly)
+        {
+            NoYearBox.IsChecked = false;
+        }
+
+        NoYearHint.Visibility = NoYearBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void OnEditorSave(object sender, RoutedEventArgs e)
     {
         var title = TitleBox.Text.Trim();
@@ -328,6 +353,7 @@ public partial class MainWindow : Window
         var date = DateOnly.FromDateTime(selected);
         var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content as string ?? "纪念日";
         var yearly = YearlyBox.IsChecked == true;
+        var hasYear = NoYearBox.IsChecked != true;
         var note = NoteBox.Text.Trim();
 
         var remindDays = new List<int>();
@@ -348,6 +374,7 @@ public partial class MainWindow : Window
                 Category = category,
                 Date = date,
                 Yearly = yearly,
+                HasYear = hasYear,
                 Note = note,
                 RemindDaysBefore = remindDays.ToArray(),
             });
@@ -358,6 +385,7 @@ public partial class MainWindow : Window
             _editing.Category = category;
             _editing.Date = date;
             _editing.Yearly = yearly;
+            _editing.HasYear = hasYear;
             _editing.Note = note;
             _editing.RemindDaysBefore = remindDays.ToArray();
             _repository.Update(_editing);
