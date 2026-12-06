@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         _appliedAutoStart = _settings.AutoStart;
 
         DayView.ItemActivated += OnDayActivated;
+        WeekView.ItemActivated += OnDayActivated;
         Loaded += (_, _) => MoveTo(_today);
     }
 
@@ -89,15 +90,70 @@ public partial class MainWindow : Window
         Reload();
     }
 
-    private void OnDayActivated(object? sender, DayRow row)
+    private void OnDayActivated(object? sender, DayRow row) => OpenInfo(row);
+
+    // ===== 当天信息 =====
+
+    private DateOnly _infoDate;
+
+    private void OpenInfo(DayRow row)
     {
-        if (row.Items.Count > 0)
+        _infoDate = row.Date;
+
+        InfoDate.Text = $"{row.Date.Year} 年 {row.Date.Month} 月 {row.Date.Day} 日";
+        InfoWeekday.Text = WeekdayText.Of(row.Date);
+
+        InfoList.ItemsSource = row.Items;
+        InfoList.Visibility = row.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        InfoEmpty.Visibility = row.Items.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+
+        InfoLayer.Visibility = Visibility.Visible;
+    }
+
+    private void OnInfoClose(object sender, RoutedEventArgs e)
+        => InfoLayer.Visibility = Visibility.Collapsed;
+
+    private void OnInfoBackdrop(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, InfoLayer))
         {
-            OpenEditor(row.Items[0].Source);
+            InfoLayer.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void OnInfoAdd(object sender, RoutedEventArgs e)
+    {
+        InfoLayer.Visibility = Visibility.Collapsed;
+        OpenEditor(null, _infoDate);
+    }
+
+    private void OnInfoEdit(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: Anniversary item })
+        {
+            InfoLayer.Visibility = Visibility.Collapsed;
+            OpenEditor(item);
+        }
+    }
+
+    private void OnInfoDelete(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: Anniversary item })
+        {
             return;
         }
 
-        OpenEditor(null, row.Date);
+        var confirm = MessageBox.Show(this, $"删除「{item.Title}」？", "记忆",
+            MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+
+        if (confirm != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        _repository.Remove(item.Id);
+        InfoLayer.Visibility = Visibility.Collapsed;
+        Reload();
     }
 
     // ===== 年份与视图切换 =====

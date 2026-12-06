@@ -121,6 +121,7 @@
                  VirtualizingPanel.CacheLength="1"
                  VirtualizingPanel.CacheLengthUnit="Page"
                  behaviors:SmoothScroll.StepScale="0.6"
-                 behaviors:SmoothScroll.IsEnabled="True" />
+                 behaviors:SmoothScroll.IsEnabled="True"
+                 PreviewMouseLeftButtonUp="OnCellClick" />
     </Grid>
 </UserControl>

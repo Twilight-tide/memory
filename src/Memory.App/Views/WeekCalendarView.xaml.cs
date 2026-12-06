@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Memory.App.Behaviors;
@@ -12,6 +13,25 @@ public partial class WeekCalendarView : UserControl
     public WeekCalendarView()
     {
         InitializeComponent();
+    }
+
+    /// <summary>点击某一天格子时触发（没有记录的日期也会触发）。</summary>
+    public event EventHandler<DayRow>? ItemActivated;
+
+    private void OnCellClick(object sender, MouseButtonEventArgs e)
+    {
+        var node = e.OriginalSource as DependencyObject;
+
+        while (node is not null)
+        {
+            if (node is FrameworkElement { DataContext: DayRow row })
+            {
+                ItemActivated?.Invoke(this, row);
+                return;
+            }
+
+            node = VisualTreeHelper.GetParent(node);
+        }
     }
 
     public void ScrollToIndex(int index)

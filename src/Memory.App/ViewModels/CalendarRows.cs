@@ -62,7 +62,7 @@ public sealed class WeekRow
     }
 }
 
-internal static class WeekdayText
+public static class WeekdayText
 {
     private static readonly string[] Names = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 

@@ -93,12 +93,6 @@
                                  Checked="OnViewModeChanged" />
                 </StackPanel>
             </Border>
-
-            <Button Grid.Column="3"
-                    Content="添加"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    VerticalAlignment="Center"
-                    Click="OnAddClick" />
         </Grid>
 
         <Border Grid.Row="1" Background="{StaticResource LineBrush}" />
@@ -161,6 +155,15 @@
                 <views:WeekCalendarView x:Name="WeekView" Visibility="Collapsed" />
             </Grid>
         </Grid>
+
+        <Button Grid.Row="2"
+                Style="{StaticResource FabStyle}"
+                Content="+"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,42,26"
+                ToolTip="添加纪念日"
+                Click="OnAddClick" />
 
         <Grid x:Name="EditorLayer"
               Grid.RowSpan="3"
@@ -244,6 +247,114 @@
                 </StackPanel>
             </Border>
         </Grid>
+        <Grid x:Name="InfoLayer"
+              Grid.RowSpan="3"
+              Background="#40000000"
+              Visibility="Collapsed"
+              MouseLeftButtonDown="OnInfoBackdrop">
+            <Border Width="460"
+                    Background="{StaticResource SurfaceBrush}"
+                    CornerRadius="18"
+                    Padding="26,22,24,18"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock x:Name="InfoDate"
+                               Text="2026 年 12 月 5 日"
+                               FontSize="18"
+                               FontWeight="SemiBold" />
+                    <TextBlock x:Name="InfoWeekday"
+                               FontSize="12"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,4,0,0" />
+
+                    <ItemsControl x:Name="InfoList" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource LineBrush}"
+                                        BorderThickness="0,1,0,0"
+                                        Padding="0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" />
+                                                <TextBlock Text="{Binding OrdinalText}"
+                                                           FontSize="11"
+                                                           Margin="8,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource AccentBrush}" />
+                                            </StackPanel>
+
+                                            <TextBlock Text="{Binding Category}"
+                                                       FontSize="11"
+                                                       Margin="0,3,0,0"
+                                                       Foreground="{StaticResource MutedBrush}" />
+
+                                            <TextBlock Text="{Binding Note}"
+                                                       FontSize="11"
+                                                       Margin="0,5,0,0"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{StaticResource InkSoftBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasNote}" Value="False">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Top">
+                                            <Button Content="编辑"
+                                                    Style="{StaticResource LinkButtonStyle}"
+                                                    FontSize="12"
+                                                    Tag="{Binding Source}"
+                                                    Click="OnInfoEdit" />
+                                            <Button Content="删除"
+                                                    Style="{StaticResource LinkButtonStyle}"
+                                                    FontSize="12"
+                                                    Foreground="#C0504D"
+                                                    Tag="{Binding Source}"
+                                                    Click="OnInfoDelete" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock x:Name="InfoEmpty"
+                               Text="这一天还没有记录"
+                               FontSize="13"
+                               Foreground="{StaticResource MutedBrush}"
+                               Margin="0,18,0,4"
+                               Visibility="Collapsed" />
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,18,0,0">
+                        <Button Content="添加一条"
+                                Style="{StaticResource LinkButtonStyle}"
+                                Margin="0,0,8,0"
+                                Click="OnInfoAdd" />
+                        <Button Content="关闭"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Click="OnInfoClose" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <Grid x:Name="SettingsLayer"
               Grid.RowSpan="3"
               Background="#40000000"

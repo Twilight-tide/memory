@@ -27,4 +27,8 @@ public sealed class EventItem
     public string Category { get; }
 
     public string OrdinalText { get; }
+
+    public string Note => Source.Note;
+
+    public bool HasNote => !string.IsNullOrWhiteSpace(Source.Note);
 }
