@@ -9,7 +9,11 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>Memory</AssemblyName>
     <Product>记忆</Product>
-    <Version>0.1.0</Version>
+    <Company>Twilight-tide</Company>
+    <Copyright>© 2026 Twilight-tide</Copyright>
+    <Version>1.0.0</Version>
+    <!-- 正式版的产品版本号不带 +commit 后缀 -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Resources\memory.ico</ApplicationIcon>
     <!-- WFO0003 是 WinForms 的 DPI 检查；本项目只用 WinForms 的托盘图标，界面由 WPF 渲染 -->
