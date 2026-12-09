@@ -58,7 +58,12 @@ dotnet publish src/Memory.App/Memory.App.csproj -c Release -r win-x64 `
 
 ## 版本
 
-每完成一个小改动就升一个补丁号（v1.0.1 → v1.0.2），版本号写在 `src/Memory.App/Memory.App.csproj` 的 `<Version>` 里。exe 属性中的文件版本、产品版本都取自这里。
+两级规则：
+
+- **小改动**：每个提交升补丁号，v1.1.0 → v1.1.1 → v1.1.2
+- **正式发版**：升次版本号并把补丁号归零，v1.1.x → v1.2.0
+
+版本号写在 `src/Memory.App/Memory.App.csproj` 的 `<Version>`，exe 属性里的文件版本、产品版本都取自这里。日常开发用 `dotnet run`，安装目录里的 exe 只在正式发版时更新。
 
 ## 数据在哪
 
