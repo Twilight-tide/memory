@@ -41,6 +41,9 @@ public partial class App : Application
 
         var repository = new SqliteAnniversaryRepository(database);
 
+        // 每天留一份快照，最多保留 7 份
+        BackupService.Run(database.FilePath);
+
         // 设置要在窗口创建之前应用，滚动条样式用的是 DynamicResource
         var settingsStore = new SettingsStore();
         var settings = settingsStore.Load();

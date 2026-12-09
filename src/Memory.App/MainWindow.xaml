@@ -111,26 +111,79 @@
                     BorderThickness="0,0,1,0">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <ListBox x:Name="CategoryList"
-                             Grid.Row="0"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Margin="10,14,10,0"
-                             ItemContainerStyle="{StaticResource CategoryItemStyle}"
-                             SelectionChanged="OnCategoryChanged"
-                             SelectedIndex="0">
-                        <ListBoxItem Content="全部" />
-                        <ListBoxItem Content="生日" />
-                        <ListBoxItem Content="纪念日" />
-                        <ListBoxItem Content="节日" />
-                        <ListBoxItem Content="其他" />
-                    </ListBox>
+                    <Grid Grid.Row="0" Margin="14,14,14,6">
+                        <TextBox x:Name="SearchBox"
+                                 Padding="8,6"
+                                 FontSize="12"
+                                 BorderBrush="{StaticResource LineBrush}"
+                                 BorderThickness="1"
+                                 TextChanged="OnSearchTextChanged" />
+                        <TextBlock Text="搜索姓名或备注"
+                                   Margin="10,0,0,0"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False"
+                                   Foreground="#BFB2A2">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
 
-                    <Border Grid.Row="1"
+                    <Grid Grid.Row="1">
+                        <ListBox x:Name="CategoryList"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Margin="10,4,10,0"
+                                 ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                                 SelectionChanged="OnCategoryChanged"
+                                 SelectedIndex="0">
+                            <ListBoxItem Content="全部" />
+                            <ListBoxItem Content="生日" />
+                            <ListBoxItem Content="纪念日" />
+                            <ListBoxItem Content="节日" />
+                            <ListBoxItem Content="其他" />
+                        </ListBox>
+
+                        <ListBox x:Name="SearchResults"
+                                 Visibility="Collapsed"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Margin="10,4,10,0"
+                                 ItemContainerStyle="{StaticResource CategoryItemStyle}"
+                                 SelectionChanged="OnSearchResultSelected">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,2">
+                                        <TextBlock Text="{Binding Title}" FontSize="13" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                            <TextBlock Text="{Binding DateText}"
+                                                       FontSize="11"
+                                                       Foreground="{StaticResource MutedBrush}" />
+                                            <TextBlock Text="{Binding WhenText}"
+                                                       FontSize="11"
+                                                       Margin="6,0,0,0"
+                                                       Foreground="{StaticResource AccentBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+
+                    <Border Grid.Row="2"
                             BorderBrush="{StaticResource LineBrush}"
                             BorderThickness="0,1,0,0"
                             Padding="10,8">
@@ -153,8 +206,63 @@
             </Border>
 
             <Grid Grid.Column="1">
-                <views:DayCalendarView x:Name="DayView" />
-                <views:WeekCalendarView x:Name="WeekView" Visibility="Collapsed" />
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0"
+                        BorderBrush="{StaticResource LineBrush}"
+                        BorderThickness="0,0,0,1"
+                        Padding="20,9,34,9">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="接下来"
+                                   FontSize="11"
+                                   Margin="0,0,10,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}" />
+
+                        <ItemsControl x:Name="UpcomingList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource LinkButtonStyle}"
+                                            Tag="{Binding Date}"
+                                            Margin="0,0,14,0"
+                                            ToolTip="{Binding Tip}"
+                                            Click="OnUpcomingClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}"
+                                                       FontSize="12"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding WhenText}"
+                                                       FontSize="11"
+                                                       Margin="6,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{StaticResource AccentBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock x:Name="UpcomingEmpty"
+                                   Text="今年余下的日子没有记录"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <Grid Grid.Row="1">
+                    <views:DayCalendarView x:Name="DayView" />
+                    <views:WeekCalendarView x:Name="WeekView" Visibility="Collapsed" />
+                </Grid>
             </Grid>
         </Grid>
 

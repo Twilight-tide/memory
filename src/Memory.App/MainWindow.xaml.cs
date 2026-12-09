@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
         UpdateYearChrome();
+        UpdateUpcoming();
         LoadSettingsIntoControls();
         _appliedAutoStart = _settings.AutoStart;
 
@@ -85,8 +86,87 @@ public partial class MainWindow : Window
         _calendar = BuildCalendar(CurrentCategory());
         DataContext = _calendar;
         UpdateYearChrome();
+        UpdateUpcoming();
 
         MoveTo(target);
+    }
+
+    // ===== 即将到来 / 搜索 =====
+
+    private void UpdateUpcoming()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var entries = UpcomingCalculator
+            .Take(_repository.GetAll(), today, 3)
+            .Select(item => new UpcomingEntry(item))
+            .ToList();
+
+        UpcomingList.ItemsSource = entries;
+        UpcomingEmpty.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnUpcomingClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: DateOnly date })
+        {
+            JumpTo(date);
+        }
+    }
+
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        var keyword = SearchBox.Text.Trim();
+        var searching = keyword.Length > 0;
+
+        CategoryList.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+        SearchResults.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!searching)
+        {
+            SearchResults.ItemsSource = null;
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        SearchResults.ItemsSource = _repository.GetAll()
+            .Where(item =>
+                item.Title.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ||
+                item.Note.Contains(keyword, StringComparison.CurrentCultureIgnoreCase))
+            .Select(item =>
+            {
+                var date = AnniversaryCalculator.NextOccurrence(item, today);
+                return new UpcomingEntry(item.Title, date, date.DayNumber - today.DayNumber);
+            })
+            .OrderByDescending(entry => entry.Days >= 0)
+            .ThenBy(entry => entry.Date)
+            .Take(30)
+            .ToList();
+    }
+
+    private void OnSearchResultSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (SearchResults.SelectedItem is not UpcomingEntry entry)
+        {
+            return;
+        }
+
+        SearchBox.Text = string.Empty;
+        JumpTo(entry.Date);
+    }
+
+    /// <summary>跳到某一天并打开当天信息。</summary>
+    private void JumpTo(DateOnly date)
+    {
+        MoveTo(date);
+
+        var row = _calendar.Days.FirstOrDefault(day => day.Date == date);
+
+        if (row is not null)
+        {
+            OpenInfo(row);
+        }
     }
 
     private void OnCategoryChanged(object sender, SelectionChangedEventArgs e)
