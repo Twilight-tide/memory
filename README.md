@@ -56,6 +56,10 @@ dotnet publish src/Memory.App/Memory.App.csproj -c Release -r win-x64 `
 
 产物约 **2.4 MB**，依赖 .NET 10 桌面运行时。如果要发给没装运行时的人，把 `--self-contained false` 换成 `true`，体积会涨到几十 MB。
 
+## 版本
+
+每完成一个小改动就升一个补丁号（v1.0.1 → v1.0.2），版本号写在 `src/Memory.App/Memory.App.csproj` 的 `<Version>` 里。exe 属性中的文件版本、产品版本都取自这里。
+
 ## 数据在哪
 
 全部在 `%APPDATA%\Memory\`：
