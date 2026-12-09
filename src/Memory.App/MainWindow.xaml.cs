@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private Anniversary? _editing;
     private AppSettings _settings;
     private int _year;
+    private int _month;
     private bool _allowClose;
     private bool _quickOpen;
     private Anniversary? _deleted;
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
         _settings = settings;
         _today = DateOnly.FromDateTime(DateTime.Today);
         _year = _today.Year;
+        _month = _today.Month;
 
         InitializeComponent();
 
@@ -59,6 +61,7 @@ public partial class MainWindow : Window
         DataContext = _calendar;
         UpdateYearChrome();
         UpdateUpcoming();
+        UpdateMonthView();
         LoadSettingsIntoControls();
 
         var version = typeof(MainWindow).Assembly.GetName().Version;
@@ -70,6 +73,9 @@ public partial class MainWindow : Window
 
         DayView.ItemActivated += OnDayActivated;
         WeekView.ItemActivated += OnDayActivated;
+
+        MonthView.DayActivated += (_, date) => JumpTo(date);
+        MonthView.MonthShiftRequested += (_, delta) => ShiftMonth(delta);
         Loaded += (_, _) => MoveTo(_today);
     }
 
@@ -95,6 +101,7 @@ public partial class MainWindow : Window
         DataContext = _calendar;
         UpdateYearChrome();
         UpdateUpcoming();
+        UpdateMonthView();
 
         MoveTo(target);
     }
@@ -328,6 +335,8 @@ public partial class MainWindow : Window
             UpdateYearChrome();
         }
 
+        _month = _today.Month;
+        UpdateMonthView();
         MoveTo(_today);
     }
 
@@ -347,20 +356,54 @@ public partial class MainWindow : Window
 
     private void ApplyViewMode()
     {
-        if (DayView is null || WeekView is null)
+        if (DayView is null || WeekView is null || MonthView is null)
         {
             return;
         }
 
+        var monthMode = MonthModeButton?.IsChecked == true;
         var weekMode = WeekModeButton?.IsChecked == true;
+
+        DayView.Visibility = monthMode || weekMode ? Visibility.Collapsed : Visibility.Visible;
+        WeekView.Visibility = weekMode ? Visibility.Visible : Visibility.Collapsed;
+        MonthView.Visibility = monthMode ? Visibility.Visible : Visibility.Collapsed;
+
+        if (monthMode)
+        {
+            // 以当前看到的日期为准切到对应月份
+            var anchorDate = DayView.TopDate() ?? WeekView.TopDate() ?? new DateOnly(_year, _month, 1);
+            _month = anchorDate.Month;
+            UpdateMonthView();
+            return;
+        }
 
         // 记住当前看到的是哪一天，切换粒度后回到同一段日期
         var anchor = weekMode ? DayView.TopDate() : WeekView.TopDate();
-
-        DayView.Visibility = weekMode ? Visibility.Collapsed : Visibility.Visible;
-        WeekView.Visibility = weekMode ? Visibility.Visible : Visibility.Collapsed;
-
         MoveTo(anchor ?? new DateOnly(_year, 1, 1));
+    }
+
+    private void UpdateMonthView()
+    {
+        if (MonthView is null || _calendar is null)
+        {
+            return;
+        }
+
+        MonthView.DataContext = new MonthGrid(_year, _month, _calendar.Days, _today);
+    }
+
+    private void ShiftMonth(int delta)
+    {
+        var target = new DateOnly(_year, _month, 1).AddMonths(delta);
+        _month = target.Month;
+
+        if (target.Year != _year)
+        {
+            Reload(new DateOnly(target.Year, target.Month, 1));
+            return;
+        }
+
+        UpdateMonthView();
     }
 
     private void MoveTo(DateOnly date)
