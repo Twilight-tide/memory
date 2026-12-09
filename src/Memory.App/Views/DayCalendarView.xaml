@@ -5,10 +5,7 @@
 
     <UserControl.Resources>
         <DataTemplate x:Key="EventChipTemplate">
-            <Border Background="{StaticResource AccentSoftBrush}"
-                    CornerRadius="10"
-                    Padding="10,3"
-                    Margin="0,3,8,3">
+            <Border Style="{StaticResource ChipBorderStyle}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}"
                                FontSize="12"

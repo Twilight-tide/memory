@@ -232,6 +232,25 @@
     </Style>
 
     <!-- 速度拨号里的分类按钮 -->
+    <!-- 记录标签：底色随分类变化，生日沿用主色 -->
+    <Style x:Key="ChipBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Margin" Value="0,3,8,3" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Category}" Value="纪念日">
+                <Setter Property="Background" Value="#F5EBD9" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Category}" Value="节日">
+                <Setter Property="Background" Value="#E7EFE1" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Category}" Value="其他">
+                <Setter Property="Background" Value="#EFE9E2" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="FabActionStyle" TargetType="Button">
         <Setter Property="Height" Value="36" />
         <Setter Property="Padding" Value="16,0" />

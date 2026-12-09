@@ -8,8 +8,24 @@
             <TextBlock Text="{Binding Title}"
                        FontSize="10"
                        Margin="0,2,0,0"
-                       TextTrimming="CharacterEllipsis"
-                       Foreground="{StaticResource AccentBrush}" />
+                       TextTrimming="CharacterEllipsis">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Category}" Value="纪念日">
+                                <Setter Property="Foreground" Value="#A9762F" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Category}" Value="节日">
+                                <Setter Property="Foreground" Value="#5B7A4C" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Category}" Value="其他">
+                                <Setter Property="Foreground" Value="#7A6C5D" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </DataTemplate>
 
         <DataTemplate x:Key="DayCellTemplate">

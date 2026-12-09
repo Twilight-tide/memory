@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private int _year;
     private bool _allowClose;
     private bool _quickOpen;
+    private Anniversary? _deleted;
+    private DispatcherTimer? _undoTimer;
 
     // 注册表里当前实际的开机自启状态，用来判断有没有变
     private bool _appliedAutoStart;
@@ -58,6 +60,12 @@ public partial class MainWindow : Window
         UpdateYearChrome();
         UpdateUpcoming();
         LoadSettingsIntoControls();
+
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        if (version is not null)
+        {
+            VersionLabel.Text = $"v{version.Major}.{version.Minor}.{version.Build}";
+        }
         _appliedAutoStart = _settings.AutoStart;
 
         DayView.ItemActivated += OnDayActivated;
@@ -227,22 +235,10 @@ public partial class MainWindow : Window
 
     private void OnInfoDelete(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: Anniversary item })
+        if (sender is Button { Tag: Anniversary item })
         {
-            return;
+            DeleteWithUndo(item);
         }
-
-        var confirm = MessageBox.Show(this, $"删除「{item.Title}」？", "记忆",
-            MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-
-        if (confirm != MessageBoxResult.OK)
-        {
-            return;
-        }
-
-        _repository.Remove(item.Id);
-        InfoLayer.Visibility = Visibility.Collapsed;
-        Reload();
     }
 
     // ===== 年份与视图切换 =====
@@ -250,6 +246,59 @@ public partial class MainWindow : Window
     private void OnPrevYear(object sender, RoutedEventArgs e) => ShiftYear(-1);
 
     private void OnNextYear(object sender, RoutedEventArgs e) => ShiftYear(1);
+
+    // ===== 年份直跳 =====
+
+    private void OnYearLabelClick(object sender, MouseButtonEventArgs e)
+    {
+        YearEdit.Text = _year.ToString();
+        YearLabel.Visibility = Visibility.Collapsed;
+        YearEdit.Visibility = Visibility.Visible;
+        YearEdit.Focus();
+        YearEdit.SelectAll();
+    }
+
+    private void OnYearEditKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            CommitYearEdit();
+        }
+        else if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CancelYearEdit();
+        }
+    }
+
+    private void OnYearEditCommit(object sender, RoutedEventArgs e) => CommitYearEdit();
+
+    private void CommitYearEdit()
+    {
+        if (YearEdit.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        if (int.TryParse(YearEdit.Text.Trim(), out var year))
+        {
+            year = Math.Clamp(year, CalendarViewModel.MinYear, CalendarViewModel.MaxYear);
+
+            if (year != _year)
+            {
+                Reload(new DateOnly(year, 1, 1));
+            }
+        }
+
+        CancelYearEdit();
+    }
+
+    private void CancelYearEdit()
+    {
+        YearEdit.Visibility = Visibility.Collapsed;
+        YearLabel.Visibility = Visibility.Visible;
+    }
 
     private void ShiftYear(int delta)
     {
@@ -686,24 +735,51 @@ public partial class MainWindow : Window
 
     private void OnEditorDelete(object sender, RoutedEventArgs e)
     {
-        if (_editing is null)
+        if (_editing is Anniversary item)
         {
-            return;
+            DeleteWithUndo(item);
         }
+    }
 
-        var confirm = MessageBox.Show(this, $"删除「{_editing.Title}」？", "记忆",
-            MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+    // ===== 删除撤销 =====
 
-        if (confirm != MessageBoxResult.OK)
-        {
-            return;
-        }
-
-        _repository.Remove(_editing.Id);
+    private void DeleteWithUndo(Anniversary item)
+    {
+        _repository.Remove(item.Id);
+        _deleted = item;
 
         CloseEditor();
+        InfoLayer.Visibility = Visibility.Collapsed;
 
         // 删除后留在原处，不要跳到那条记录的年份
+        Reload();
+
+        UndoText.Text = $"已删除「{item.Title}」";
+        UndoBar.Visibility = Visibility.Visible;
+
+        _undoTimer?.Stop();
+        _undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _undoTimer.Tick += (_, _) =>
+        {
+            _undoTimer?.Stop();
+            UndoBar.Visibility = Visibility.Collapsed;
+            _deleted = null;
+        };
+        _undoTimer.Start();
+    }
+
+    private void OnUndoDelete(object sender, RoutedEventArgs e)
+    {
+        _undoTimer?.Stop();
+        UndoBar.Visibility = Visibility.Collapsed;
+
+        if (_deleted is null)
+        {
+            return;
+        }
+
+        _repository.Add(_deleted);
+        _deleted = null;
         Reload();
     }
 
