@@ -11,7 +11,7 @@
     <Product>记忆</Product>
     <Company>Twilight-tide</Company>
     <Copyright>© 2026 Twilight-tide</Copyright>
-    <Version>1.2.3</Version>
+    <Version>1.3.0</Version>
     <!-- 正式版的产品版本号不带 +commit 后缀 -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
