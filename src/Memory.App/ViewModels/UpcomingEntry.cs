@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 using Memory.Core.Services;
 
 namespace Memory.App.ViewModels;
@@ -7,16 +7,21 @@ namespace Memory.App.ViewModels;
 public sealed class UpcomingEntry
 {
     public UpcomingEntry(UpcomingOccurrence source)
-        : this(source.Item.Title, source.Date, source.DaysUntil)
+        : this(source.Item.Title, source.Date, source.DaysUntil, source.Item.Pinned)
     {
     }
 
-    public UpcomingEntry(string title, DateOnly date, int days)
+    public UpcomingEntry(string title, DateOnly date, int days, bool pinned = false)
     {
         Title = title;
         Date = date;
         Days = days;
+        Pinned = pinned;
     }
+
+    public bool Pinned { get; }
+
+    public string DisplayTitle => Pinned ? $"★ {Title}" : Title;
 
     public string Title { get; }
 

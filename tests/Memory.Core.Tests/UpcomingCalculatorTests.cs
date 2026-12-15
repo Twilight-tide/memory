@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 using Memory.Core.Services;
 
 namespace Memory.Core.Tests;
@@ -58,5 +58,18 @@ public class UpcomingCalculatorTests
 
         Assert.Equal(3, result.Count);
         Assert.Equal(1, result[0].DaysUntil);
+    }
+
+    [Fact]
+    public void 置顶的记录排在最前()
+    {
+        var today = new DateOnly(2026, 12, 9);
+        var pinned = Item("置顶的人", 1990, 3, 1);
+        pinned.Pinned = true;
+
+        var result = UpcomingCalculator.Take([Item("三天后", 1990, 12, 12), pinned], today, 3);
+
+        Assert.Equal("置顶的人", result[0].Item.Title);
+        Assert.Equal("三天后", result[1].Item.Title);
     }
 }

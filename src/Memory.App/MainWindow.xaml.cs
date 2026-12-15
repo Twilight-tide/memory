@@ -542,6 +542,107 @@ public partial class MainWindow : Window
         OpenEditor(null, _today, category);
     }
 
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control
+            && EditorLayer.Visibility != Visibility.Visible
+            && SettingsLayer.Visibility != Visibility.Visible)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = CloseTopmostLayer();
+            return;
+        }
+
+        if (e.Key != Key.Enter || EditorLayer.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        // 备注是多行输入，回车留给换行；日期框自己处理回车
+        var focused = Keyboard.FocusedElement as DependencyObject;
+
+        if (Keyboard.FocusedElement is TextBox { AcceptsReturn: true } || IsInside(focused, DateBox))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        OnEditorSave(this, new RoutedEventArgs());
+    }
+
+    /// <summary>从最上层弹层开始关，返回是否真的关了东西。</summary>
+    private bool CloseTopmostLayer()
+    {
+        if (SettingsLayer.Visibility == Visibility.Visible)
+        {
+            SettingsLayer.Visibility = Visibility.Collapsed;
+            return true;
+        }
+
+        if (EditorLayer.Visibility == Visibility.Visible)
+        {
+            CloseEditor();
+            return true;
+        }
+
+        if (InfoLayer.Visibility == Visibility.Visible)
+        {
+            InfoLayer.Visibility = Visibility.Collapsed;
+            return true;
+        }
+
+        if (_quickOpen)
+        {
+            CloseQuickActions();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>保存前拦一下明显不对的数据：生日在未来、同名同月日重复。</summary>
+    private bool ConfirmAnomalies(string title, DateOnly date, string category)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        if (category == "生日" && date > today)
+        {
+            var birthday = MessageBox.Show(this, $"生日日期 {date:yyyy-MM-dd} 在未来，确定要保存吗？", "记忆",
+                MessageBoxButton.OKCancel, MessageBoxImage.Question);
+
+            if (birthday != MessageBoxResult.OK)
+            {
+                return false;
+            }
+        }
+
+        var duplicate = _repository.GetAll().Any(item =>
+            item.Id != _editing?.Id &&
+            item.Title == title &&
+            item.Date.Month == date.Month &&
+            item.Date.Day == date.Day);
+
+        if (duplicate)
+        {
+            var same = MessageBox.Show(this, $"已经有一条「{title}」在 {date.Month} 月 {date.Day} 日，仍要保存吗？", "记忆",
+                MessageBoxButton.OKCancel, MessageBoxImage.Question);
+
+            if (same != MessageBoxResult.OK)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (!_quickOpen)
@@ -585,6 +686,7 @@ public partial class MainWindow : Window
         DateBox.SelectedDate = (item?.Date ?? date ?? _today).ToDateTime(TimeOnly.MinValue);
         YearlyBox.IsChecked = item?.Yearly ?? true;
         YearlyBox.IsEnabled = true;
+        PinnedBox.IsChecked = item?.Pinned ?? false;
         NoYearBox.IsChecked = item is { HasYear: false };
         NoYearBox.Visibility = Visibility.Visible;
         NoYearHint.Text = "只按「月 / 日」重复，年份仅作占位，不计算年龄";
@@ -733,6 +835,7 @@ public partial class MainWindow : Window
         var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content as string ?? "纪念日";
         var yearly = YearlyBox.IsChecked == true;
         var hasYear = NoYearBox.IsChecked != true;
+        var pinned = PinnedBox.IsChecked == true;
         var note = NoteBox.Text.Trim();
 
         var remindDays = new List<int>();
@@ -745,6 +848,11 @@ public partial class MainWindow : Window
             remindDays.Add(0);
         }
 
+        if (!ConfirmAnomalies(title, date, category))
+        {
+            return;
+        }
+
         if (_editing is null)
         {
             _repository.Add(new Anniversary
@@ -754,6 +862,7 @@ public partial class MainWindow : Window
                 Date = date,
                 Yearly = yearly,
                 HasYear = hasYear,
+                Pinned = pinned,
                 Note = note,
                 RemindDaysBefore = remindDays.ToArray(),
             });
@@ -765,6 +874,7 @@ public partial class MainWindow : Window
             _editing.Date = date;
             _editing.Yearly = yearly;
             _editing.HasYear = hasYear;
+            _editing.Pinned = pinned;
             _editing.Note = note;
             _editing.RemindDaysBefore = remindDays.ToArray();
             _repository.Update(_editing);

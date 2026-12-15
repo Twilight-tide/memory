@@ -13,7 +13,8 @@
         FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
         FontSize="13"
         Foreground="{StaticResource InkBrush}"
-        PreviewMouseLeftButtonDown="OnWindowPreviewMouseDown">
+        PreviewMouseLeftButtonDown="OnWindowPreviewMouseDown"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -185,7 +186,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,2">
-                                        <TextBlock Text="{Binding Title}" FontSize="13" />
+                                        <TextBlock Text="{Binding DisplayTitle}" FontSize="13" />
                                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                             <TextBlock Text="{Binding DateText}"
                                                        FontSize="11"
@@ -254,7 +255,7 @@
                                             ToolTip="{Binding Tip}"
                                             Click="OnUpcomingClick">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Title}"
+                                            <TextBlock Text="{Binding DisplayTitle}"
                                                        FontSize="12"
                                                        VerticalAlignment="Center" />
                                             <TextBlock Text="{Binding WhenText}"
@@ -433,6 +434,10 @@
                                   Margin="20,0,0,0"
                                   Checked="OnNoYearChanged"
                                   Unchecked="OnNoYearChanged" />
+                        <CheckBox x:Name="PinnedBox"
+                                  Content="置顶"
+                                  Margin="20,0,0,0"
+                                  ToolTip="在「接下来」里排在最前" />
                     </StackPanel>
 
                     <TextBlock x:Name="NoYearHint"
@@ -515,6 +520,22 @@
 
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="★"
+                                                           FontSize="11"
+                                                           Margin="0,0,4,0"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource AccentBrush}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Source.Pinned}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                                 <TextBlock Text="{Binding Title}" FontSize="14" />
                                                 <TextBlock Text="{Binding OrdinalText}"
                                                            FontSize="11"

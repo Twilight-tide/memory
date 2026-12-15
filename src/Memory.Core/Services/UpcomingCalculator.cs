@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 
 namespace Memory.Core.Services;
 
@@ -31,7 +31,8 @@ public static class UpcomingCalculator
         }
 
         return list
-            .OrderBy(x => x.DaysUntil)
+            .OrderByDescending(x => x.Item.Pinned)
+            .ThenBy(x => x.DaysUntil)
             .ThenBy(x => x.Item.Title, StringComparer.CurrentCulture)
             .Take(count)
             .ToList();
