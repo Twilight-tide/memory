@@ -142,7 +142,7 @@
                                  BorderBrush="{StaticResource LineBrush}"
                                  BorderThickness="1"
                                  TextChanged="OnSearchTextChanged" />
-                        <TextBlock Text="搜索姓名或备注"
+                        <TextBlock Text="搜索姓名 / 备注 / 拼音"
                                    Margin="10,0,0,0"
                                    FontSize="12"
                                    VerticalAlignment="Center"

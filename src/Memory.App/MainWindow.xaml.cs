@@ -74,6 +74,7 @@ public partial class MainWindow : Window
         DayView.ItemActivated += OnDayActivated;
         WeekView.ItemActivated += OnDayActivated;
 
+
         MonthView.DayActivated += (_, date) => JumpTo(date);
         MonthView.MonthShiftRequested += (_, delta) => ShiftMonth(delta);
         Loaded += (_, _) => MoveTo(_today);
@@ -148,7 +149,8 @@ public partial class MainWindow : Window
         SearchResults.ItemsSource = _repository.GetAll()
             .Where(item =>
                 item.Title.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ||
-                item.Note.Contains(keyword, StringComparison.CurrentCultureIgnoreCase))
+                item.Note.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ||
+                PinyinInitials.Of(item.Title).Contains(keyword, StringComparison.OrdinalIgnoreCase))
             .Select(item =>
             {
                 var date = AnniversaryCalculator.NextOccurrence(item, today);
