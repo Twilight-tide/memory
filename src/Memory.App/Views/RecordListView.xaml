@@ -1,0 +1,79 @@
+﻿<UserControl x:Class="Memory.App.Views.RecordListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="20,10,34,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="Summary"
+                   FontSize="12"
+                   Foreground="{StaticResource MutedBrush}"
+                   Margin="4,0,0,8" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="Items" Margin="0,0,0,72">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,8"
+                                CornerRadius="12"
+                                Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="#F3ECE3"
+                                BorderThickness="1"
+                                Padding="14,10"
+                                Cursor="Hand"
+                                MouseLeftButtonUp="OnRowClick">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Category}" Value="纪念日">
+                                                    <Setter Property="Background" Value="#C08A3E" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Category}" Value="节日">
+                                                    <Setter Property="Background" Value="#6F8F5E" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Category}" Value="其他">
+                                                    <Setter Property="Background" Value="#9C8F80" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DisplayTitle}" FontSize="13" />
+                                    <TextBlock Text="{Binding OrdinalText}"
+                                               FontSize="11"
+                                               Margin="8,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DateText}"
+                                               FontSize="11"
+                                               Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Text="{Binding WhenText}"
+                                               FontSize="11"
+                                               Margin="10,0,0,0"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

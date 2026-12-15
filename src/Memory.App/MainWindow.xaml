@@ -112,6 +112,11 @@
                                  GroupName="ViewMode"
                                  Style="{StaticResource SegmentStyle}"
                                  Checked="OnViewModeChanged" />
+                    <RadioButton x:Name="RecordModeButton"
+                                 Content="列表"
+                                 GroupName="ViewMode"
+                                 Style="{StaticResource SegmentStyle}"
+                                 Checked="OnViewModeChanged" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -282,6 +287,7 @@
                     <views:DayCalendarView x:Name="DayView" />
                     <views:WeekCalendarView x:Name="WeekView" Visibility="Collapsed" />
                     <views:MonthCalendarView x:Name="MonthView" Visibility="Collapsed" />
+                    <views:RecordListView x:Name="RecordView" Visibility="Collapsed" />
                 </Grid>
             </Grid>
         </Grid>

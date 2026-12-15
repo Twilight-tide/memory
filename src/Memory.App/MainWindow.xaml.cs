@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         UpdateYearChrome();
         UpdateUpcoming();
         UpdateMonthView();
+        UpdateRecordList();
         LoadSettingsIntoControls();
 
         var version = typeof(MainWindow).Assembly.GetName().Version;
@@ -75,8 +76,10 @@ public partial class MainWindow : Window
         WeekView.ItemActivated += OnDayActivated;
 
 
+
         MonthView.DayActivated += (_, date) => JumpTo(date);
         MonthView.MonthShiftRequested += (_, delta) => ShiftMonth(delta);
+        RecordView.DayActivated += (_, date) => JumpTo(date);
         Loaded += (_, _) => MoveTo(_today);
     }
 
@@ -103,6 +106,7 @@ public partial class MainWindow : Window
         UpdateYearChrome();
         UpdateUpcoming();
         UpdateMonthView();
+        UpdateRecordList();
 
         MoveTo(target);
     }
@@ -339,6 +343,7 @@ public partial class MainWindow : Window
 
         _month = _today.Month;
         UpdateMonthView();
+        UpdateRecordList();
         MoveTo(_today);
     }
 
@@ -365,10 +370,19 @@ public partial class MainWindow : Window
 
         var monthMode = MonthModeButton?.IsChecked == true;
         var weekMode = WeekModeButton?.IsChecked == true;
+        var listMode = RecordModeButton?.IsChecked == true;
+        var calendarHidden = monthMode || weekMode || listMode;
 
-        DayView.Visibility = monthMode || weekMode ? Visibility.Collapsed : Visibility.Visible;
+        DayView.Visibility = calendarHidden ? Visibility.Collapsed : Visibility.Visible;
         WeekView.Visibility = weekMode ? Visibility.Visible : Visibility.Collapsed;
         MonthView.Visibility = monthMode ? Visibility.Visible : Visibility.Collapsed;
+        RecordView.Visibility = listMode ? Visibility.Visible : Visibility.Collapsed;
+
+        if (listMode)
+        {
+            UpdateRecordList();
+            return;
+        }
 
         if (monthMode)
         {
@@ -382,6 +396,36 @@ public partial class MainWindow : Window
         // 记住当前看到的是哪一天，切换粒度后回到同一段日期
         var anchor = weekMode ? DayView.TopDate() : WeekView.TopDate();
         MoveTo(anchor ?? new DateOnly(_year, 1, 1));
+    }
+
+    private void UpdateRecordList()
+    {
+        if (RecordView is null)
+        {
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var entries = new List<RecordEntry>();
+
+        foreach (var item in _repository.GetAll())
+        {
+            var date = AnniversaryCalculator.NextOccurrence(item, today);
+            var days = date.DayNumber - today.DayNumber;
+
+            var ordinal = AnniversaryCalculator.Ordinal(item, date) is int n and > 0
+                ? (item.Category == "生日" ? $"{n} 岁" : $"第 {n} 年")
+                : string.Empty;
+
+            entries.Add(new RecordEntry(item.Title, item.Category, date, days, item.Pinned, ordinal));
+        }
+
+        // 置顶在前，未来按天数升序，已过去的一次性事件排在最后（离现在近的在前）
+        RecordView.SetItems(entries
+            .OrderByDescending(entry => entry.Pinned)
+            .ThenByDescending(entry => entry.Days >= 0)
+            .ThenBy(entry => Math.Abs(entry.Days))
+            .ToList());
     }
 
     private void UpdateMonthView()
