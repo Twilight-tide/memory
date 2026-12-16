@@ -28,6 +28,16 @@ public partial class MainWindow : Window
     private bool _allowClose;
     private bool _quickOpen;
     private bool _suppressLunarToggle;
+
+    private static readonly string[] LunarMonths =
+        ["正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
+
+    private static readonly string[] LunarDays =
+    [
+        "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+        "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+        "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
+    ];
     private Anniversary? _deleted;
     private DispatcherTimer? _undoTimer;
 
@@ -58,13 +68,8 @@ public partial class MainWindow : Window
         }
 #endif
 
-        LunarMonthBox.ItemsSource = new[] { "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月" };
-        LunarDayBox.ItemsSource = new[]
-        {
-            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
-            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
-            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
-        };
+        LunarMonthBox.ItemsSource = LunarMonths;
+        LunarDayBox.ItemsSource = LunarDays;
 
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
@@ -83,6 +88,7 @@ public partial class MainWindow : Window
 
         DayView.ItemActivated += OnDayActivated;
         WeekView.ItemActivated += OnDayActivated;
+
 
 
 
@@ -792,6 +798,8 @@ public partial class MainWindow : Window
 
         DeleteButton.Visibility = item is null ? Visibility.Collapsed : Visibility.Visible;
 
+        UpdateDatePreview();
+
         EditorLayer.Visibility = Visibility.Visible;
         TitleBox.Focus();
         TitleBox.SelectAll();
@@ -921,13 +929,83 @@ public partial class MainWindow : Window
                 LunarDayBox.SelectedIndex = Math.Clamp(lunarDay, 1, 30) - 1;
             }
         }
-        else if (DateBox.SelectedDate is null)
+        else
         {
-            DateBox.SelectedDate = DateTime.Today;
+            // 农历 → 公历：取消勾选时把当前农历换回公历，不用自己算
+            if (TryBuildLunarDate(out var lunarYear, out var month, out var day)
+                && LunarCalendar.TryToGregorian(lunarYear, month, day, out var gregorian))
+            {
+                DateBox.SelectedDate = gregorian.ToDateTime(TimeOnly.MinValue);
+            }
+            else if (DateBox.SelectedDate is null)
+            {
+                DateBox.SelectedDate = DateTime.Today;
+            }
         }
 
         UpdateNoYearState();
+        UpdateDatePreview();
     }
+
+    /// <summary>读取农历输入（年缺省/超范围时借用今年农历年），不合法返回 false。</summary>
+    private bool TryBuildLunarDate(out int lunarYear, out int month, out int day)
+    {
+        var todayLunarYear = LunarCalendar.FromGregorian(DateOnly.FromDateTime(DateTime.Today)).Year;
+
+        month = LunarMonthBox.SelectedIndex + 1;
+        day = LunarDayBox.SelectedIndex + 1;
+
+        lunarYear = NoYearBox.IsChecked != true && int.TryParse(LunarYearBox.Text.Trim(), out var parsed)
+            ? parsed
+            : todayLunarYear;
+
+        if (lunarYear < LunarCalendar.MinYear || lunarYear > LunarCalendar.MaxYear)
+        {
+            lunarYear = todayLunarYear;
+        }
+
+        return month >= 1 && day >= 1;
+    }
+
+    /// <summary>实时显示「另一边」的日期：农历输入时看公历，公历输入时看农历。</summary>
+    private void UpdateDatePreview()
+    {
+        if (LunarPreview is null)
+        {
+            return;
+        }
+
+        if (LunarBox.IsChecked == true)
+        {
+            LunarPreview.Text = TryBuildLunarDate(out var lunarYear, out var month, out var day)
+                                && LunarCalendar.TryToGregorian(lunarYear, month, day, out var gregorian)
+                ? $"对应公历：{gregorian:yyyy-MM-dd}"
+                : "对应公历：—";
+            return;
+        }
+
+        if (DateBox.SelectedDate is not { } selected)
+        {
+            LunarPreview.Text = string.Empty;
+            return;
+        }
+
+        try
+        {
+            var (year, month, day, leap) = LunarCalendar.FromGregorian(DateOnly.FromDateTime(selected));
+            var monthName = LunarMonths[Math.Clamp(month, 1, 12) - 1];
+            var dayName = LunarDays[Math.Clamp(day, 1, 30) - 1];
+            LunarPreview.Text = $"对应农历：{year} 年 {(leap ? "闰" : string.Empty)}{monthName}{dayName}";
+        }
+        catch
+        {
+            LunarPreview.Text = "对应农历：超出支持范围";
+        }
+    }
+
+    private void OnLunarInputChanged(object sender, EventArgs e) => UpdateDatePreview();
+
+    private void OnDateSelectedChanged(object sender, EventArgs e) => UpdateDatePreview();
 
     private void OnEditorSave(object sender, RoutedEventArgs e)
     {
