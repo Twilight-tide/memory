@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 using Memory.Core.Services;
 
 namespace Memory.App.ViewModels;
@@ -119,6 +119,12 @@ public sealed class CalendarViewModel
 
         foreach (var item in items)
         {
+            if (item.IsLunar)
+            {
+                AddLunarOccurrences(map, item, start, end);
+                continue;
+            }
+
             if (!item.Yearly)
             {
                 if (item.Date >= start && item.Date <= end)
@@ -141,6 +147,43 @@ public sealed class CalendarViewModel
         }
 
         return map;
+    }
+
+    private static void AddLunarOccurrences(
+        Dictionary<DateOnly, List<EventItem>> map, Anniversary item, DateOnly start, DateOnly end)
+    {
+        if (!item.Yearly)
+        {
+            if (LunarCalendar.TryToGregorian(item.Date.Year, item.LunarMonth, item.LunarDay, out var once)
+                && once >= start && once <= end)
+            {
+                Add(map, once, new EventItem(item, once));
+            }
+
+            return;
+        }
+
+        // 公历范围可能跨两个农历年：按农历年逐个换算，落在范围内的才收
+        var firstLunarYear = LunarCalendar.FromGregorian(start).Year;
+        var lastLunarYear = LunarCalendar.FromGregorian(end).Year;
+
+        for (var lunarYear = firstLunarYear; lunarYear <= lastLunarYear; lunarYear++)
+        {
+            if (item.HasYear && lunarYear < item.Date.Year)
+            {
+                continue;
+            }
+
+            if (!LunarCalendar.TryToGregorian(lunarYear, item.LunarMonth, item.LunarDay, out var date))
+            {
+                continue;
+            }
+
+            if (date >= start && date <= end)
+            {
+                Add(map, date, new EventItem(item, date));
+            }
+        }
     }
 
     private static void Add(Dictionary<DateOnly, List<EventItem>> map, DateOnly date, EventItem item)

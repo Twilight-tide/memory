@@ -416,7 +416,43 @@
                     </Grid>
 
                     <TextBlock x:Name="DateLabel" Text="日期" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
-                    <DatePicker x:Name="DateBox" FontSize="13" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <DatePicker x:Name="DateBox" FontSize="13" />
+                        <CheckBox x:Name="LunarBox"
+                                  Content="农历"
+                                  Grid.Column="1"
+                                  Margin="12,0,0,0"
+                                  VerticalAlignment="Center"
+                                  Checked="OnLunarToggled"
+                                  Unchecked="OnLunarToggled" />
+                    </Grid>
+
+                    <StackPanel x:Name="LunarPanel"
+                                Orientation="Horizontal"
+                                Margin="0,8,0,0"
+                                Visibility="Collapsed">
+                        <TextBox x:Name="LunarYearBox"
+                                 Width="64"
+                                 Padding="6,5"
+                                 FontSize="12"
+                                 ToolTip="农历出生年（不记得就勾「不记得年份」）" />
+                        <TextBlock Text="年"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Margin="4,0,10,0"
+                                   Foreground="{StaticResource MutedBrush}" />
+                        <ComboBox x:Name="LunarMonthBox" Width="78" FontSize="12" />
+                        <ComboBox x:Name="LunarDayBox" Width="74" FontSize="12" Margin="8,0,0,0" />
+                        <TextBlock Text="农历月 / 日"
+                                   FontSize="11"
+                                   VerticalAlignment="Center"
+                                   Margin="8,0,0,0"
+                                   Foreground="{StaticResource MutedBrush}" />
+                    </StackPanel>
 
                     <TextBlock Text="分类" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,14,0,6" />
                     <ComboBox x:Name="CategoryBox"
@@ -550,7 +586,7 @@
                                                            Foreground="{StaticResource AccentBrush}" />
                                             </StackPanel>
 
-                                            <TextBlock Text="{Binding Category}"
+                                            <TextBlock Text="{Binding CategoryText}"
                                                        FontSize="11"
                                                        Margin="0,3,0,0"
                                                        Foreground="{StaticResource MutedBrush}" />

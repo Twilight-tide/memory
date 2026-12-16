@@ -1,4 +1,4 @@
-namespace Memory.Core.Models;
+﻿namespace Memory.Core.Models;
 
 /// <summary>
 /// 一条纪念日记录。日期始终保存完整年月日；
@@ -21,8 +21,14 @@ public sealed class Anniversary
     /// <summary>是否记得起始年份。为 false 时 <see cref="Date"/> 的年份只是占位值。</summary>
     public bool HasYear { get; set; } = true;
 
-    /// <summary>预留：农历。v1 恒为 false。</summary>
+    /// <summary>是否为农历。为 true 时月、日看 <see cref="LunarMonth"/>/<see cref="LunarDay"/>，Date 只取年份。</summary>
     public bool IsLunar { get; set; }
+
+    /// <summary>农历月（1–12），仅 IsLunar 时有效。</summary>
+    public int LunarMonth { get; set; }
+
+    /// <summary>农历日（1–30），仅 IsLunar 时有效。</summary>
+    public int LunarDay { get; set; }
 
     /// <summary>提前几天提醒，0 表示当天。例如 [0, 1, 7]。</summary>
     public int[] RemindDaysBefore { get; set; } = [0];

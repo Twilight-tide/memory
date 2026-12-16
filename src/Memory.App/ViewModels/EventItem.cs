@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 using Memory.Core.Services;
 
 namespace Memory.App.ViewModels;
@@ -27,6 +27,10 @@ public sealed class EventItem
     public string Category { get; }
 
     public string OrdinalText { get; }
+
+    public bool IsLunar => Source.IsLunar;
+
+    public string CategoryText => IsLunar ? $"{Category} · 农历" : Category;
 
     public string Note => Source.Note;
 

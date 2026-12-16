@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Memory.Core.Abstractions;
 using Memory.Core.Models;
 using Microsoft.Data.Sqlite;
@@ -9,7 +9,7 @@ namespace Memory.Data;
 public sealed class SqliteAnniversaryRepository : IAnniversaryRepository
 {
     private const string DateFormat = "yyyy-MM-dd";
-    private const string Columns = "id, title, category, event_date, yearly, has_year, is_lunar, remind_days, note, pinned, created_at";
+    private const string Columns = "id, title, category, event_date, yearly, has_year, is_lunar, lunar_month, lunar_day, remind_days, note, pinned, created_at";
 
     private readonly MemoryDatabase _database;
 
@@ -48,8 +48,8 @@ public sealed class SqliteAnniversaryRepository : IAnniversaryRepository
         using var connection = _database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO anniversaries (id, title, category, event_date, yearly, has_year, is_lunar, remind_days, note, pinned, created_at)
-            VALUES ($id, $title, $category, $date, $yearly, $hasYear, $lunar, $remind, $note, $pinned, $created)
+            INSERT INTO anniversaries (id, title, category, event_date, yearly, has_year, is_lunar, lunar_month, lunar_day, remind_days, note, pinned, created_at)
+            VALUES ($id, $title, $category, $date, $yearly, $hasYear, $lunar, $lunarMonth, $lunarDay, $remind, $note, $pinned, $created)
             """;
         Bind(command, item);
         command.ExecuteNonQuery();
@@ -67,6 +67,8 @@ public sealed class SqliteAnniversaryRepository : IAnniversaryRepository
                 yearly = $yearly,
                 has_year = $hasYear,
                 is_lunar = $lunar,
+                lunar_month = $lunarMonth,
+                lunar_day = $lunarDay,
                 remind_days = $remind,
                 note = $note,
                 pinned = $pinned
@@ -94,6 +96,8 @@ public sealed class SqliteAnniversaryRepository : IAnniversaryRepository
         command.Parameters.AddWithValue("$yearly", item.Yearly ? 1 : 0);
         command.Parameters.AddWithValue("$hasYear", item.HasYear ? 1 : 0);
         command.Parameters.AddWithValue("$lunar", item.IsLunar ? 1 : 0);
+        command.Parameters.AddWithValue("$lunarMonth", item.LunarMonth);
+        command.Parameters.AddWithValue("$lunarDay", item.LunarDay);
         command.Parameters.AddWithValue("$remind", string.Join(',', item.RemindDaysBefore));
         command.Parameters.AddWithValue("$note", item.Note);
         command.Parameters.AddWithValue("$pinned", item.Pinned ? 1 : 0);
@@ -109,10 +113,12 @@ public sealed class SqliteAnniversaryRepository : IAnniversaryRepository
         Yearly = reader.GetInt32(4) != 0,
         HasYear = reader.GetInt32(5) != 0,
         IsLunar = reader.GetInt32(6) != 0,
-        RemindDaysBefore = ParseRemindDays(reader.GetString(7)),
-        Note = reader.GetString(8),
-        Pinned = reader.GetInt32(9) != 0,
-        CreatedAt = DateTime.Parse(reader.GetString(10), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+        LunarMonth = reader.GetInt32(7),
+        LunarDay = reader.GetInt32(8),
+        RemindDaysBefore = ParseRemindDays(reader.GetString(9)),
+        Note = reader.GetString(10),
+        Pinned = reader.GetInt32(11) != 0,
+        CreatedAt = DateTime.Parse(reader.GetString(12), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
     };
 
     private static int[] ParseRemindDays(string value)

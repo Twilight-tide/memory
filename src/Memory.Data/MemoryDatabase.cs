@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 
 namespace Memory.Data;
 
@@ -48,6 +48,8 @@ public sealed class MemoryDatabase
                 yearly      INTEGER NOT NULL,
                 has_year    INTEGER NOT NULL DEFAULT 1,
                 is_lunar    INTEGER NOT NULL DEFAULT 0,
+                lunar_month INTEGER NOT NULL DEFAULT 0,
+                lunar_day   INTEGER NOT NULL DEFAULT 0,
                 remind_days TEXT NOT NULL DEFAULT '0',
                 note        TEXT NOT NULL DEFAULT '',
                 pinned      INTEGER NOT NULL DEFAULT 0,
@@ -58,5 +60,31 @@ public sealed class MemoryDatabase
             """;
 
         command.ExecuteNonQuery();
+
+        // 老库补列：农历月、日
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = connection.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(anniversaries);";
+            using var reader = info.ExecuteReader();
+            while (reader.Read())
+            {
+                columns.Add(reader.GetString(1));
+            }
+        }
+
+        if (!columns.Contains("lunar_month"))
+        {
+            using var alter = connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE anniversaries ADD COLUMN lunar_month INTEGER NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+        }
+
+        if (!columns.Contains("lunar_day"))
+        {
+            using var alter = connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE anniversaries ADD COLUMN lunar_day INTEGER NOT NULL DEFAULT 0;";
+            alter.ExecuteNonQuery();
+        }
     }
 }

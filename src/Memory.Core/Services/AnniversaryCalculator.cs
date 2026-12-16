@@ -1,4 +1,4 @@
-using Memory.Core.Models;
+﻿using Memory.Core.Models;
 
 namespace Memory.Core.Services;
 
@@ -23,6 +23,11 @@ public static class AnniversaryCalculator
     /// </summary>
     public static DateOnly NextOccurrence(Anniversary item, DateOnly today)
     {
+        if (item.IsLunar)
+        {
+            return NextLunarOccurrence(item, today);
+        }
+
         if (!item.Yearly)
         {
             return item.Date;
@@ -32,6 +37,31 @@ public static class AnniversaryCalculator
         if (candidate < today)
         {
             candidate = SafeDate(today.Year + 1, item.Date.Month, item.Date.Day);
+        }
+
+        return candidate;
+    }
+
+    /// <summary>农历记录的下一次公历日期：从今年农历年开始找，过了就找明年。</summary>
+    private static DateOnly NextLunarOccurrence(Anniversary item, DateOnly today)
+    {
+        if (!item.Yearly)
+        {
+            return LunarCalendar.TryToGregorian(item.Date.Year, item.LunarMonth, item.LunarDay, out var once)
+                ? once
+                : item.Date;
+        }
+
+        var lunarYear = LunarCalendar.FromGregorian(today).Year;
+
+        if (!LunarCalendar.TryToGregorian(lunarYear, item.LunarMonth, item.LunarDay, out var candidate)
+            || candidate < today)
+        {
+            if (!LunarCalendar.TryToGregorian(lunarYear + 1, item.LunarMonth, item.LunarDay, out candidate))
+            {
+                // 超出农历支持范围（2100 之后）时退回今年的换算结果，避免死循环
+                LunarCalendar.TryToGregorian(lunarYear, item.LunarMonth, item.LunarDay, out candidate);
+            }
         }
 
         return candidate;
@@ -53,7 +83,9 @@ public static class AnniversaryCalculator
             return null;
         }
 
-        var value = occurrence.Year - item.Date.Year;
+        // 农历按农历年算周年：腊月生日落在公历次年 1–2 月，仍属上一个农历年
+        var occurrenceYear = item.IsLunar ? LunarCalendar.FromGregorian(occurrence).Year : occurrence.Year;
+        var value = occurrenceYear - item.Date.Year;
         return value >= 0 ? value : null;
     }
 

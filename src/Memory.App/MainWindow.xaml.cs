@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private int _month;
     private bool _allowClose;
     private bool _quickOpen;
+    private bool _suppressLunarToggle;
     private Anniversary? _deleted;
     private DispatcherTimer? _undoTimer;
 
@@ -57,6 +58,14 @@ public partial class MainWindow : Window
         }
 #endif
 
+        LunarMonthBox.ItemsSource = new[] { "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月" };
+        LunarDayBox.ItemsSource = new[]
+        {
+            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十",
+        };
+
         _calendar = BuildCalendar(null);
         DataContext = _calendar;
         UpdateYearChrome();
@@ -74,6 +83,7 @@ public partial class MainWindow : Window
 
         DayView.ItemActivated += OnDayActivated;
         WeekView.ItemActivated += OnDayActivated;
+
 
 
 
@@ -654,11 +664,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>保存前拦一下明显不对的数据：生日在未来、同名同月日重复。</summary>
-    private bool ConfirmAnomalies(string title, DateOnly date, string category)
+    private bool ConfirmAnomalies(string title, DateOnly date, string category, bool lunar, int lunarMonth, int lunarDay)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
 
-        if (category == "生日" && date > today)
+        if (!lunar && category == "生日" && date > today)
         {
             var birthday = MessageBox.Show(this, $"生日日期 {date:yyyy-MM-dd} 在未来，确定要保存吗？", "记忆",
                 MessageBoxButton.OKCancel, MessageBoxImage.Question);
@@ -672,12 +682,15 @@ public partial class MainWindow : Window
         var duplicate = _repository.GetAll().Any(item =>
             item.Id != _editing?.Id &&
             item.Title == title &&
-            item.Date.Month == date.Month &&
-            item.Date.Day == date.Day);
+            item.IsLunar == lunar &&
+            (lunar
+                ? item.LunarMonth == lunarMonth && item.LunarDay == lunarDay
+                : item.Date.Month == date.Month && item.Date.Day == date.Day));
 
         if (duplicate)
         {
-            var same = MessageBox.Show(this, $"已经有一条「{title}」在 {date.Month} 月 {date.Day} 日，仍要保存吗？", "记忆",
+            var when = lunar ? $"农历 {lunarMonth} 月 {lunarDay} 日" : $"{date.Month} 月 {date.Day} 日";
+            var same = MessageBox.Show(this, $"已经有一条「{title}」在 {when}，仍要保存吗？", "记忆",
                 MessageBoxButton.OKCancel, MessageBoxImage.Question);
 
             if (same != MessageBoxResult.OK)
@@ -729,7 +742,28 @@ public partial class MainWindow : Window
 
         EditorTitle.Text = item is null ? "添加纪念日" : "编辑纪念日";
         TitleBox.Text = item?.Title ?? string.Empty;
+        _suppressLunarToggle = true;
+        LunarBox.IsChecked = item?.IsLunar == true;
+        _suppressLunarToggle = false;
+
+        var lunar = item?.IsLunar == true;
         DateBox.SelectedDate = (item?.Date ?? date ?? _today).ToDateTime(TimeOnly.MinValue);
+        LunarPanel.Visibility = lunar ? Visibility.Visible : Visibility.Collapsed;
+        DateBox.Visibility = lunar ? Visibility.Collapsed : Visibility.Visible;
+
+        if (lunar)
+        {
+            LunarYearBox.Text = item!.Date.Year.ToString();
+            LunarMonthBox.SelectedIndex = Math.Clamp(item.LunarMonth, 1, 12) - 1;
+            LunarDayBox.SelectedIndex = Math.Clamp(item.LunarDay, 1, 30) - 1;
+        }
+        else
+        {
+            var (lunarYear, lunarMonth, lunarDay, _) = LunarCalendar.FromGregorian(item?.Date ?? date ?? _today);
+            LunarYearBox.Text = lunarYear.ToString();
+            LunarMonthBox.SelectedIndex = lunarMonth - 1;
+            LunarDayBox.SelectedIndex = lunarDay - 1;
+        }
         YearlyBox.IsChecked = item?.Yearly ?? true;
         YearlyBox.IsEnabled = true;
         PinnedBox.IsChecked = item?.Pinned ?? false;
@@ -858,6 +892,41 @@ public partial class MainWindow : Window
         }
 
         NoYearHint.Visibility = NoYearBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        if (LunarYearBox is not null)
+        {
+            LunarYearBox.IsEnabled = NoYearBox.IsChecked != true;
+        }
+    }
+
+    private void OnLunarToggled(object sender, RoutedEventArgs e)
+    {
+        if (_suppressLunarToggle || LunarPanel is null)
+        {
+            return;
+        }
+
+        var lunar = LunarBox.IsChecked == true;
+        LunarPanel.Visibility = lunar ? Visibility.Visible : Visibility.Collapsed;
+        DateBox.Visibility = lunar ? Visibility.Collapsed : Visibility.Visible;
+
+        if (lunar)
+        {
+            // 从正在选的公历日期换算成农历，减少手填
+            if (DateBox.SelectedDate is { } picked)
+            {
+                var (lunarYear, lunarMonth, lunarDay, _) = LunarCalendar.FromGregorian(DateOnly.FromDateTime(picked));
+                LunarYearBox.Text = lunarYear.ToString();
+                LunarMonthBox.SelectedIndex = Math.Clamp(lunarMonth, 1, 12) - 1;
+                LunarDayBox.SelectedIndex = Math.Clamp(lunarDay, 1, 30) - 1;
+            }
+        }
+        else if (DateBox.SelectedDate is null)
+        {
+            DateBox.SelectedDate = DateTime.Today;
+        }
+
+        UpdateNoYearState();
     }
 
     private void OnEditorSave(object sender, RoutedEventArgs e)
@@ -871,18 +940,55 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (DateBox.SelectedDate is not { } selected)
-        {
-            MessageBox.Show(this, "请选择日期。", "记忆", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        var date = DateOnly.FromDateTime(selected);
         var category = (CategoryBox.SelectedItem as ComboBoxItem)?.Content as string ?? "纪念日";
         var yearly = YearlyBox.IsChecked == true;
         var hasYear = NoYearBox.IsChecked != true;
         var pinned = PinnedBox.IsChecked == true;
         var note = NoteBox.Text.Trim();
+
+        var lunar = LunarBox.IsChecked == true;
+        var lunarMonth = 0;
+        var lunarDay = 0;
+        DateOnly date;
+
+        if (lunar)
+        {
+            lunarMonth = LunarMonthBox.SelectedIndex + 1;
+            lunarDay = LunarDayBox.SelectedIndex + 1;
+
+            if (lunarMonth < 1 || lunarDay < 1)
+            {
+                MessageBox.Show(this, "请选择农历月和日。", "记忆", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var lunarYear = 1900;
+
+            if (hasYear
+                && (!int.TryParse(LunarYearBox.Text.Trim(), out lunarYear)
+                    || lunarYear < LunarCalendar.MinYear
+                    || lunarYear > LunarCalendar.MaxYear))
+            {
+                MessageBox.Show(this, $"农历年份需要是 {LunarCalendar.MinYear} 到 {LunarCalendar.MaxYear} 之间的数字。", "记忆",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                LunarYearBox.Focus();
+                LunarYearBox.SelectAll();
+                return;
+            }
+
+            // 农历记录的 Date 只存年份，月、日走 LunarMonth / LunarDay
+            date = new DateOnly(lunarYear, 1, 1);
+        }
+        else
+        {
+            if (DateBox.SelectedDate is not { } selected)
+            {
+                MessageBox.Show(this, "请选择日期。", "记忆", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            date = DateOnly.FromDateTime(selected);
+        }
 
         var remindDays = new List<int>();
         if (RemindTodayBox.IsChecked == true) remindDays.Add(0);
@@ -894,7 +1000,7 @@ public partial class MainWindow : Window
             remindDays.Add(0);
         }
 
-        if (!ConfirmAnomalies(title, date, category))
+        if (!ConfirmAnomalies(title, date, category, lunar, lunarMonth, lunarDay))
         {
             return;
         }
@@ -908,6 +1014,9 @@ public partial class MainWindow : Window
                 Date = date,
                 Yearly = yearly,
                 HasYear = hasYear,
+                IsLunar = lunar,
+                LunarMonth = lunarMonth,
+                LunarDay = lunarDay,
                 Pinned = pinned,
                 Note = note,
                 RemindDaysBefore = remindDays.ToArray(),
@@ -920,6 +1029,9 @@ public partial class MainWindow : Window
             _editing.Date = date;
             _editing.Yearly = yearly;
             _editing.HasYear = hasYear;
+            _editing.IsLunar = lunar;
+            _editing.LunarMonth = lunarMonth;
+            _editing.LunarDay = lunarDay;
             _editing.Pinned = pinned;
             _editing.Note = note;
             _editing.RemindDaysBefore = remindDays.ToArray();
